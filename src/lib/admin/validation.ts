@@ -53,6 +53,7 @@ export const ProductInput = z.object({
   ptcPaise: rupeesToPaiseField("PTC"),
   inStock: checkbox,
   imageUrl: httpUrl,
+  busyName: optionalText(200),
 });
 export type ProductInput = z.infer<typeof ProductInput>;
 

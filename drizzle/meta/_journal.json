@@ -15,6 +15,13 @@
       "when": 1796144460334,
       "tag": "0001_lock_down_public_api",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796153331301,
+      "tag": "0002_busy_stock_import",
+      "breakpoints": true
     }
   ]
 }

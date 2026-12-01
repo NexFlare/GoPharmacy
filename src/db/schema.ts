@@ -70,9 +70,33 @@ export const products = pgTable(
     ptrPaise: integer("ptr_paise").notNull(),
     ptcPaise: integer("ptc_paise").notNull(),
     inStock: boolean("in_stock").notNull().default(true),
+    // Item name in BUSY, remembered when linked during a stock import so later imports match automatically.
+    busyName: text("busy_name"),
     ...timestamps,
   },
   (t) => [index("products_pharmacy_idx").on(t.pharmacyId)],
+);
+
+/** An uploaded BUSY Stock Status report: kept for the preview, then marked applied. */
+export const stockImports = pgTable(
+  "stock_imports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pharmacyId: uuid("pharmacy_id")
+      .notNull()
+      .references(() => pharmacies.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    fileName: text("file_name").notNull(),
+    asOf: date("as_of", { mode: "string" }),
+    periodFrom: date("period_from", { mode: "string" }),
+    /** Parsed rows: { name, unit, closingQty, row }[] */
+    items: jsonb("items").notNull(),
+    skipped: jsonb("skipped").notNull(),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    summary: text("summary"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("stock_imports_pharmacy_created_idx").on(t.pharmacyId, t.createdAt)],
 );
 
 export const users = pgTable(

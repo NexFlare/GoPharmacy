@@ -32,7 +32,15 @@ function WeeklyCheck({ title, updatedAt, what, help }: { title: string; updatedA
         {updatedAt && ` (${formatDate(updatedAt.toISOString())})`}
       </p>
       <p className="mt-3 text-[13px] text-muted">{help}</p>
-      <form action={confirmCurrent.bind(null, what)} className="mt-auto pt-4">
+      {what === "stock" && (
+        <Link
+          href="/admin/import"
+          className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-strong"
+        >
+          Update stock from BUSY
+        </Link>
+      )}
+      <form action={confirmCurrent.bind(null, what)} className={what === "stock" ? "pt-2" : "mt-auto pt-4"}>
         <PendingButton className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-surface-muted px-4 text-sm font-bold text-text hover:border-brand/40">
           {what === "stock" ? "Nothing changed, confirm stock is current" : "Nothing changed, confirm prices are current"}
         </PendingButton>

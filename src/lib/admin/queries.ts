@@ -103,3 +103,45 @@ export async function listAllPharmacies() {
     .from(schema.pharmacies)
     .orderBy(asc(schema.pharmacies.name));
 }
+
+export async function listStockImports(pharmacyId: string, limit = 5) {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.stockImports.id,
+      fileName: schema.stockImports.fileName,
+      asOf: schema.stockImports.asOf,
+      appliedAt: schema.stockImports.appliedAt,
+      summary: schema.stockImports.summary,
+      createdAt: schema.stockImports.createdAt,
+    })
+    .from(schema.stockImports)
+    .where(eq(schema.stockImports.pharmacyId, pharmacyId))
+    .orderBy(desc(schema.stockImports.createdAt))
+    .limit(limit);
+}
+
+export async function getStockImport(pharmacyId: string, id: string) {
+  if (!Uuid.safeParse(id).success) return null;
+  const db = await getDb();
+  return (
+    (await db.query.stockImports.findFirst({
+      where: and(eq(schema.stockImports.id, id), eq(schema.stockImports.pharmacyId, pharmacyId)),
+    })) ?? null
+  );
+}
+
+export async function catalogForImport(pharmacyId: string) {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.products.id,
+      brand: schema.products.brand,
+      pack: schema.products.pack,
+      busyName: schema.products.busyName,
+      inStock: schema.products.inStock,
+    })
+    .from(schema.products)
+    .where(eq(schema.products.pharmacyId, pharmacyId))
+    .orderBy(asc(schema.products.brand));
+}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const items = [
   { href: "/admin", label: "Dashboard", short: "Home", icon: "M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z" },
   { href: "/admin/products", label: "Products & prices", short: "Products", icon: "M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7" },
+  { href: "/admin/import", label: "Update stock from BUSY", short: "Import", icon: "M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2", sideOnly: true },
   { href: "/admin/pharmacists", label: "Pharmacists", short: "Pharmacists", icon: "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 17c0-3 2.7-5 6-5s6 2 6 5" },
   { href: "/admin/profile", label: "Pharmacy & license", short: "Details", icon: "M5 3h7l4 4v10H5zM12 3v4h4M8 11h5M8 14h5" },
 ];
@@ -50,13 +51,14 @@ export function SideNav() {
 /** Bottom tab bar on phones. */
 export function BottomNav() {
   const pathname = usePathname();
+  const tabs = items.filter((it) => !("sideOnly" in it));
   return (
     <nav
       aria-label="Admin"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="grid grid-cols-4">
-        {items.map((it) => {
+        {tabs.map((it) => {
           const active = isActive(pathname, it.href);
           return (
             <li key={it.href}>

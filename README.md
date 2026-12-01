@@ -13,6 +13,7 @@ Public disclosure websites for hospital in-patient pharmacies in Uttar Pradesh, 
 - **Products & prices**: search/filter, add/edit/remove, one-tap stock toggle, PTC-below-PTR warning
 - **Pharmacists**: add/edit/remove (name, registration no., role in English/Hindi, photo link)
 - **Pharmacy & license**: all public details, with Hindi versions
+- **Update stock from BUSY**: upload BUSY's Stock Status report (.xlsx) → preview (changes, link BUSY item names to products once, choose what happens to products not in the file) → apply. Closing qty > 0 = in stock.
 - **Platform admin only**: switch between pharmacies, add a pharmacy with a staff login
 
 Two roles: **admin** (platform operator, every pharmacy) and **staff** (their own pharmacy only). Every change is recorded in an activity log.
@@ -71,6 +72,7 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 | `src/db/index.ts` | Database client (Postgres via `DATABASE_URL`, else embedded) |
 | `src/lib/data.ts` | Public read queries |
 | `src/lib/admin/` | Admin queries, server actions, validation |
+| `src/lib/busy/` | BUSY Stock Status parser and import planning (pure, unit-tested) |
 | `src/lib/auth/` | Passwords, sessions, current user, rate limit |
 | `src/app/api/health/route.ts` | Uptime check |
 | `amplify.yml` | AWS Amplify build: env vars, migrations, build |
@@ -80,6 +82,6 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 
 ## Not built yet
 
-- Importing prices and stock from BUSY exports
+- Importing prices (PTR/PTC) from BUSY. The stock import is done; prices need a BUSY export that has purchase rate and MRP / sale price
 - Photo upload (photos are web links for now)
 - Self-service password reset (an admin resets it with `user:create --reset`)

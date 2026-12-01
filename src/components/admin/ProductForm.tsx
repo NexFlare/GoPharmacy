@@ -15,6 +15,7 @@ export type ProductFormValues = {
   ptc: string;
   inStock: boolean;
   imageUrl: string;
+  busyName: string;
 };
 
 const categories = [
@@ -129,6 +130,20 @@ export function ProductForm({
             <span className="block text-[13px] text-muted">Untick when this item is not available this week</span>
           </span>
         </label>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-card">
+        <h2 className="font-bold">
+          BUSY link <span className="font-normal text-muted">(optional)</span>
+        </h2>
+        <Field
+          label="Item name in BUSY"
+          name="busyName"
+          error={e.busyName}
+          hint="Used to match this product when you import stock from BUSY. Filled in automatically when you link it during an import."
+        >
+          <TextInput name="busyName" defaultValue={v("busyName")} error={e.busyName} placeholder="e.g. PARAMOL 650 TAB" autoComplete="off" />
+        </Field>
       </section>
 
       <section className="space-y-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-card">

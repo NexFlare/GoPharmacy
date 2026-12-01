@@ -34,6 +34,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           ptc: toRupeesText(p.ptcPaise),
           inStock: p.inStock,
           imageUrl: p.imageUrl ?? "",
+          busyName: p.busyName ?? "",
         }}
       />
       <form action={deleteProduct.bind(null, p.id)} className="mt-10 border-t border-border pt-6">
