@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="jar" x1="0" x2="1"><stop offset="0" stop-color="#fff7ed"/><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#fde6c8"/></linearGradient>
+    <linearGradient id="lid" x1="0" x2="1"><stop offset="0" stop-color="#9a3412"/><stop offset=".5" stop-color="#c2410c"/><stop offset="1" stop-color="#7c2d12"/></linearGradient>
+  </defs>
+  <ellipse cx="200" cy="352" rx="120" ry="14" fill="#000" opacity=".08"/>
+  <rect x="112" y="70" width="176" height="56" rx="10" fill="url(#lid)"/>
+  <path d="M112 112h176v4c18 10 22 20 22 40v168c0 16-10 26-26 26H116c-16 0-26-10-26-26V156c0-20 4-30 22-40z" fill="url(#jar)" stroke="#fed7aa" stroke-width="2"/>
+  <rect x="90" y="176" width="220" height="120" fill="#ea580c"/>
+  <text x="200" y="224" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">ProNutri</text>
+  <text x="200" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#ffedd5">Protein Supplement · Vanilla</text>
+  <text x="200" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#fff">200 g</text>
+  <text x="200" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#9a3412">Placeholder Nutrition</text>
+</svg>
