@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f5f2ea; /* warm paper */
+  --surface: #ffffff;
+  --surface-muted: #f3efe6;
+  --border: #e4ddcf;
+  --text: #13241f;
+  --text-muted: #5e6c66;
+  --brand: #0e4d43; /* deep pine */
+  --brand-strong: #0a3a33;
+  --brand-ink: #082c27;
+  --brand-soft: #dcefe7;
+  --accent: #e08a2e; /* saffron */
+  --accent-soft: #fbead3;
+  --ok: #17703f;
+  --ok-soft: #e1f3e8;
+  --warn: #8a5a00;
+  --warn-soft: #fff1d1;
+  --bad: #b1281f;
+  --bad-soft: #fde6e3;
+  /* product image backdrops by category */
+  --tint-medicine: #e5f1ec;
+  --tint-device: #e6edf6;
+  --tint-nutraceutical: #faeedd;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-tint-medicine: var(--tint-medicine);
+  --color-tint-device: var(--tint-device);
+  --color-tint-nutraceutical: var(--tint-nutraceutical);
+  /* Devanagari glyphs fall through to Noto Sans Devanagari (loaded only for Devanagari via unicode-range). */
+  --font-sans: "Plus Jakarta Sans Variable", "Noto Sans Devanagari Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces Variable", "Noto Sans Devanagari Variable", Georgia, "Times New Roman", serif;
+  --shadow-card: 0 1px 2px rgb(19 36 31 / 0.04), 0 4px 16px -6px rgb(19 36 31 / 0.10);
+  --shadow-float: 0 2px 6px rgb(8 44 39 / 0.08), 0 18px 40px -12px rgb(8 44 39 / 0.28);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+section[id],
+footer[id] {
+  scroll-margin-top: 1rem;
+}
+
+/* Letter-spacing breaks Devanagari conjuncts and vowel marks; Hindi pages use normal spacing and no case transform. */
+:lang(hi) [class*="tracking-"] {
+  letter-spacing: normal;
+}
+:lang(hi) .uppercase {
+  text-transform: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero: pine field with a faint pharmacy-cross pattern and a warm glow. */
+.hero-surface {
+  background-color: var(--brand-ink);
+  background-image:
+    radial-gradient(60rem 30rem at 110% -10%, rgb(224 138 46 / 0.22), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 120%, rgb(46 160 130 / 0.25), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M20 16h4v4h4v4h-4v4h-4v-4h-4v-4h4z' fill='%23ffffff' fill-opacity='0.045'/%3E%3C/svg%3E");
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+dialog::backdrop {
+  background: rgb(8 44 39 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
 }

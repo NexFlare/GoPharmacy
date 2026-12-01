@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="side" x1="0" x2="1"><stop offset="0" stop-color="#c9d6e3"/><stop offset="1" stop-color="#e6edf4"/></linearGradient>
+  </defs>
+  <ellipse cx="205" cy="352" rx="150" ry="14" fill="#000" opacity=".08"/>
+  <!-- carton -->
+  <path d="M90 110 L130 82 L330 82 L290 110 Z" fill="#eef3f8"/>
+  <path d="M290 110 L330 82 L330 318 L290 346 Z" fill="url(#side)"/>
+  <rect x="90" y="110" width="200" height="236" fill="#fff" stroke="#d7e0ea"/>
+  <rect x="90" y="110" width="200" height="58" fill="#1d4ed8"/>
+  <text x="104" y="148" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#fff">CEFRIX</text>
+  <text x="236" y="148" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#bfdbfe">1 g</text>
+  <text x="104" y="196" font-family="Arial, sans-serif" font-size="13" fill="#334155">Ceftriaxone for Injection IP</text>
+  <text x="104" y="216" font-family="Arial, sans-serif" font-size="13" fill="#334155">1 vial · For IV/IM use</text>
+  <rect x="104" y="238" width="86" height="22" rx="4" fill="#dbeafe"/>
+  <text x="112" y="254" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#1e40af">Rx only</text>
+  <circle cx="246" cy="290" r="26" fill="#eff6ff" stroke="#bfdbfe"/>
+  <path d="M236 290h20M246 280v20" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+  <text x="104" y="330" font-family="Arial, sans-serif" font-size="11" fill="#64748b">Demo Lifesciences Ltd</text>
+  <!-- vial -->
+  <rect x="300" y="236" width="44" height="18" rx="3" fill="#94a3b8"/>
+  <path d="M304 254h36v10c8 6 10 12 10 22v52c0 7-5 12-12 12h-32c-7 0-12-5-12-12v-52c0-10 2-16 10-22z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="296" y="296" width="52" height="34" fill="#1d4ed8" opacity=".9"/>
+  <text x="304" y="318" font-family="Arial, sans-serif" font-size="11" font-weight="700" fill="#fff">CEFRIX</text>
+</svg>

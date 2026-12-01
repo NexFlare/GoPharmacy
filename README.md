@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GoPharmacy
 
-## Getting Started
+Public disclosure websites for hospital in-patient pharmacies in Uttar Pradesh, built for the UPFSDA order dated 01 Oct 2026. Under that order every pharmacy must publish its license details, pharmacists, weekly stock and, for hospital pharmacies, a PTR/PTC price list, with the website URL and a QR code displayed at the counter.
 
-First, run the development server:
+## What's here
+
+- **Public pharmacy page**: `/p/<slug>` (English) and `/hi/p/<slug>` (Hindi)
+  - Product catalogue with price (PTR / PTC) and weekly stock status
+  - Search by brand or generic name, with suggestions; compare all brands of a generic
+  - Card view, or a table in the exact column format the order prescribes
+  - Product detail sheet with other brands of the same generic
+  - Registered pharmacists; license, hours, phone and premises in the footer
+- **Counter poster**: `/p/<slug>/poster`, a printable A4 poster with a QR code, in English and Hindi
+- Mobile-first layout; product photos by URL, with drawn fallbacks per dosage form
+
+All data is currently **fictional demo data** in `src/lib/mock-data.ts`.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000/p/demo-city-hospital
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production build: `npm run build && npm start`. Set `NEXT_PUBLIC_SITE_URL` to the public URL, which is used in the poster's QR code.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Code map
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it does |
+|---|---|
+| `src/lib/types.ts` | Data model (pharmacy, product, pharmacist) |
+| `src/lib/data.ts` | Data access. Swap the mock data for the database here; pages depend only on this |
+| `src/lib/i18n.ts` | English and Hindi UI strings |
+| `src/components/PharmacyView.tsx` | The public page, shared by both languages |
+| `src/components/Catalogue.tsx` | Search, filters, sorting, card and table views |
 
-## Learn More
+## Not built yet
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Admin login and editing for pharmacies
+- Importing prices and stock from BUSY exports
+- Database and hosting
+- Product photos (the data model already takes an image URL)
