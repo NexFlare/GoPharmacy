@@ -1,0 +1,13 @@
+// AWS Amplify (new, "Gen 3") build settings. Amplify reads this file on every deploy.
+// The build applies database migrations first (and creates the first admin once, from ADMIN_EMAIL /
+// ADMIN_PASSWORD), then runs Amplify's Next.js adapter, which runs `next build` and packages the app.
+// Environment variables are NOT set here: DATABASE_URL, SESSION_SECRET (secrets) and NEXT_PUBLIC_SITE_URL
+// are set in the Amplify console or with `aws amplifygen3 var set`. See DEPLOY.md.
+{
+  "name": "gopharmacy",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run db:migrate:deploy && npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}

@@ -37,7 +37,7 @@ Locally the app uses an **embedded Postgres** stored in `.data/pglite`, so there
 | `SESSION_SECRET` | 32+ random characters (`openssl rand -hex 32`). Required. |
 | `NEXT_PUBLIC_SITE_URL` | Public address, used in the QR code. |
 
-Then on each deploy: `npm run db:migrate`, `npm run build`, `npm start`. To create the first admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for one `db:migrate` run (it only does this when no admin exists), or use `user:create`. Don't run `db:seed` in production, because it loads demo data.
+Then on each deploy: `npm run db:migrate:deploy` (refuses to run without `DATABASE_URL`), `npm run build`, `npm start`. On AWS Amplify this is set up by `amplify.jsonc`. To create the first admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for one `db:migrate` run (it only does this when no admin exists), or use `user:create`. Don't run `db:seed` in production, because it loads demo data.
 
 `/api/health` reports whether the app can reach the database.
 
@@ -73,7 +73,7 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 | `src/lib/admin/` | Admin queries, server actions, validation |
 | `src/lib/auth/` | Passwords, sessions, current user, rate limit |
 | `src/app/api/health/route.ts` | Uptime check |
-| `amplify.yml` | AWS Amplify build: env vars, migrations, build |
+| `amplify.jsonc` | AWS Amplify (Gen 3) build: migrations, then Amplify's Next.js adapter |
 | `src/lib/i18n.ts` | English and Hindi UI strings |
 | `src/app/admin/` | Admin pages |
 | `src/components/PharmacyView.tsx` | Public page, shared by both languages |
