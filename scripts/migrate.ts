@@ -9,6 +9,11 @@ import { getDb, schema } from "../src/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "../src/lib/auth/password";
 
 async function main() {
+  // On a deploy (--require-url) never fall back to the embedded database: a missing DATABASE_URL must fail the build,
+  // not quietly "migrate" a throwaway local database and report success.
+  if (process.argv.includes("--require-url") && !process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set for this build. Add it to the app's environment variables (available at build time) and redeploy.");
+  }
   const db = await getDb(); // the embedded database migrates itself on open
   if (process.env.DATABASE_URL) {
     const { migrate } = await import("drizzle-orm/postgres-js/migrator");

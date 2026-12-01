@@ -46,3 +46,6 @@ next-env.d.ts
 
 # local embedded database
 /.data/
+
+# Amplify build output
+/.amplify/
