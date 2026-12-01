@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/current";
+import { safeNext } from "@/lib/auth/redirect";
 import { LoginForm } from "./LoginForm";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
+  if (await getCurrentUser()) redirect(safeNext(next));
   return (
     <main className="hero-surface grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-sm">

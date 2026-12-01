@@ -1,6 +1,6 @@
 import { jwtVerify, SignJWT } from "jose";
 
-// Session token: a signed JWT in an httpOnly cookie. No Node-only imports here, so middleware (edge) can use it.
+// Session token: a signed JWT in an httpOnly cookie. Checked on the server by every admin page and action.
 
 export const SESSION_COOKIE = "gp_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days

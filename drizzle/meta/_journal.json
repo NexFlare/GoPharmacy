@@ -8,6 +8,13 @@
       "when": 1796142419588,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796144460334,
+      "tag": "0001_lock_down_public_api",
+      "breakpoints": true
     }
   ]
 }

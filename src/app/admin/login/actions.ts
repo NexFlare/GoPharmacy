@@ -1,14 +1,14 @@
 "use server";
 
 import { eq, sql } from "drizzle-orm";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { logAudit } from "@/lib/audit";
 import { ACTIVE_PHARMACY_COOKIE } from "@/lib/auth/current";
 import { verifyPassword } from "@/lib/auth/password";
-import { clearRateLimit, hitRateLimit } from "@/lib/auth/rate-limit";
+import { countLoginFailures, failureWindowStart, LOGIN_MAX_FAILURES, recordLoginFailure } from "@/lib/auth/rate-limit";
 import { safeNext } from "@/lib/auth/redirect";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, signSession } from "@/lib/auth/session";
 
@@ -29,19 +29,20 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!parsed.success) return { error: "Enter your email and password.", email: emailRaw };
   const { email, password, next } = parsed.data;
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const key = `login:${email}:${ip}`;
-  const limit = hitRateLimit(key, 8, 15 * 60_000);
-  if (!limit.allowed) {
-    return { error: `Too many attempts. Try again in ${Math.ceil(limit.retryAfterMs / 60_000)} minutes.`, email };
-  }
-
   const db = await getDb();
   const user = await db.query.users.findFirst({ where: eq(sql`lower(${schema.users.email})`, email) });
-  const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !ok) return { error: "Email or password is incorrect.", email };
 
-  clearRateLimit(key);
+  const failures = await countLoginFailures(db, email, failureWindowStart(new Date(), user?.lastLoginAt));
+  if (failures >= LOGIN_MAX_FAILURES) {
+    return { error: "Too many failed attempts for this email. Wait 15 minutes and try again.", email };
+  }
+
+  const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    await recordLoginFailure(db, email, user);
+    return { error: "Email or password is incorrect.", email };
+  }
+
   await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, user.id));
   await logAudit(db, { pharmacyId: user.pharmacyId, userId: user.id, action: "auth.login", summary: `${user.name} signed in` });
 

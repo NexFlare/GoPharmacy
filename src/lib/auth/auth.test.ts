@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generatePassword, hashPassword, verifyPassword } from "./password";
-import { hitRateLimit } from "./rate-limit";
+import { failureWindowStart, LOGIN_WINDOW_MS } from "./rate-limit";
 import { safeNext } from "./redirect";
 import { signSession, verifySession } from "./session";
 
@@ -56,11 +56,14 @@ describe("post-login redirect", () => {
   );
 });
 
-describe("login rate limit", () => {
-  it("blocks after the limit and resets after the window", () => {
-    const key = `t-${Math.random()}`;
-    for (let i = 0; i < 3; i++) expect(hitRateLimit(key, 3, 1000, 0).allowed).toBe(true);
-    expect(hitRateLimit(key, 3, 1000, 10).allowed).toBe(false);
-    expect(hitRateLimit(key, 3, 1000, 1001).allowed).toBe(true);
+describe("login rate limit window", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  it("counts the last 15 minutes when there was no recent successful login", () => {
+    expect(failureWindowStart(now, null).getTime()).toBe(now.getTime() - LOGIN_WINDOW_MS);
+    expect(failureWindowStart(now, new Date("2026-11-01T00:00:00Z")).getTime()).toBe(now.getTime() - LOGIN_WINDOW_MS);
+  });
+  it("ignores failures before a successful login inside the window", () => {
+    const lastLogin = new Date(now.getTime() - 5 * 60_000);
+    expect(failureWindowStart(now, lastLogin)).toEqual(lastLogin);
   });
 });

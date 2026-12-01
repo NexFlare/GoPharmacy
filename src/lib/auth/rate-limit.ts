@@ -1,20 +1,32 @@
-// Simple in-memory limiter for login attempts. Good enough for a single server;
-// move to the database or Redis if the app runs on several instances.
+import { and, count, eq, gt, sql } from "drizzle-orm";
+import { schema, type DB } from "@/db";
 
-type Bucket = { count: number; resetAt: number };
-const buckets = new Map<string, Bucket>();
+// Login throttling stored in the database (audit_log), so it holds across serverless instances.
+// Counts failed attempts for an email in the window, ignoring failures before the last successful login.
 
-export function hitRateLimit(key: string, limit: number, windowMs: number, now = Date.now()): { allowed: boolean; retryAfterMs: number } {
-  const b = buckets.get(key);
-  if (!b || b.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, retryAfterMs: 0 };
-  }
-  b.count++;
-  if (b.count > limit) return { allowed: false, retryAfterMs: b.resetAt - now };
-  return { allowed: true, retryAfterMs: 0 };
+export const LOGIN_MAX_FAILURES = 8;
+export const LOGIN_WINDOW_MS = 15 * 60_000;
+
+/** Start of the counting window: the later of (now − window) and the last successful login. */
+export function failureWindowStart(now: Date, lastLoginAt: Date | null | undefined): Date {
+  const windowStart = new Date(now.getTime() - LOGIN_WINDOW_MS);
+  return lastLoginAt && lastLoginAt > windowStart ? lastLoginAt : windowStart;
 }
 
-export function clearRateLimit(key: string) {
-  buckets.delete(key);
+export async function countLoginFailures(db: DB, email: string, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.auditLog)
+    .where(and(eq(schema.auditLog.action, "auth.failed"), eq(sql`${schema.auditLog.details}->>'email'`, email), gt(schema.auditLog.createdAt, since)));
+  return row?.n ?? 0;
+}
+
+export async function recordLoginFailure(db: DB, email: string, user: { id: string; pharmacyId: string | null } | undefined) {
+  await db.insert(schema.auditLog).values({
+    pharmacyId: user?.pharmacyId ?? null,
+    userId: user?.id ?? null,
+    action: "auth.failed",
+    summary: "Failed sign-in attempt",
+    details: { email },
+  });
 }

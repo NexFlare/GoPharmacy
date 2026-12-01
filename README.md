@@ -29,7 +29,7 @@ Locally the app uses an **embedded Postgres** stored in `.data/pglite`, so there
 
 ## Production
 
-Set these environment variables (see `.env.example`):
+**Step-by-step for AWS Amplify + Supabase: see [DEPLOY.md](DEPLOY.md).** In general, set these environment variables (see `.env.example`):
 
 | Variable | |
 |---|---|
@@ -37,7 +37,9 @@ Set these environment variables (see `.env.example`):
 | `SESSION_SECRET` | 32+ random characters (`openssl rand -hex 32`). Required. |
 | `NEXT_PUBLIC_SITE_URL` | Public address, used in the QR code. |
 
-Then on each deploy: `npm run db:migrate`, `npm run build`, `npm start`. For the very first deploy also run `npm run db:seed` (with `SEED_ADMIN_EMAIL`) or create an admin with `user:create`.
+Then on each deploy: `npm run db:migrate`, `npm run build`, `npm start`. To create the first admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for one `db:migrate` run (it only does this when no admin exists), or use `user:create`. Don't run `db:seed` in production, because it loads demo data.
+
+`/api/health` reports whether the app can reach the database.
 
 ## Logins
 
@@ -47,7 +49,7 @@ npm run user:create -- --email you@example.in --name "Your Name" --role admin
 npm run user:create -- --email asha@hospital.in --reset          # new random password
 ```
 
-Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for 7 days. Login attempts are rate-limited.
+Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for 7 days, checked by every admin page and action. Failed login attempts are limited per email (stored in the database). Every table has row-level security on, so Supabase's public API can't read it. Add the same to any new table's migration.
 
 ## Scripts
 
@@ -70,7 +72,8 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 | `src/lib/data.ts` | Public read queries |
 | `src/lib/admin/` | Admin queries, server actions, validation |
 | `src/lib/auth/` | Passwords, sessions, current user, rate limit |
-| `src/middleware.ts` | Redirects signed-out visitors away from `/admin` |
+| `src/app/api/health/route.ts` | Uptime check |
+| `amplify.yml` | AWS Amplify build: env vars, migrations, build |
 | `src/lib/i18n.ts` | English and Hindi UI strings |
 | `src/app/admin/` | Admin pages |
 | `src/components/PharmacyView.tsx` | Public page, shared by both languages |
@@ -79,4 +82,4 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 
 - Importing prices and stock from BUSY exports
 - Photo upload (photos are web links for now)
-- Hosting setup
+- Self-service password reset (an admin resets it with `user:create --reset`)
