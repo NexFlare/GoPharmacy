@@ -24,7 +24,7 @@ export function ProductDialog({
 }: {
   product: Product | null;
   allProducts: Product[];
-  stockUpdatedAt: string;
+  stockUpdatedAt: string | null;
   onClose: () => void;
   onSelect: (p: Product) => void;
 }) {

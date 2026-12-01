@@ -1,4 +1,4 @@
-import type { ItemCategory, Pharmacy, Product, ProductForm } from "./types";
+import type { ItemCategory, Pharmacy, Product, ProductForm } from "@/lib/types";
 
 // Demo data only. Hospital, brands, manufacturers and people are fictional;
 // generic names are real so the layout can be judged with realistic content.
@@ -60,7 +60,8 @@ const products: Product[] = rows.map(([brand, generic, manufacturer, pack, categ
   imageUrl,
 }));
 
-export const pharmacies: Pharmacy[] = [
+/** Demo pharmacy used by `npm run db:seed`. Ids are ignored; the database assigns its own. */
+export const seedPharmacies: Omit<Pharmacy, "id">[] = [
   {
     slug: "demo-city-hospital",
     name: "Demo City Hospital In-Patient Pharmacy",

@@ -78,7 +78,7 @@ export function PharmacyView({ pharmacy: p, locale }: { pharmacy: Pharmacy; loca
             <ul className="mt-6 flex flex-wrap gap-2 text-[13px] font-medium">
               <li className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
                 <span aria-hidden className={`h-2 w-2 rounded-full ${toneDot[fresh.tone]}`} />
-                {fmt(t.pricesUpdatedAgo, { ago: agoText(t, fresh.days) })}
+                {fresh.days === null ? t.pricesNotYet : fmt(t.pricesUpdatedAgo, { ago: agoText(t, fresh.days) })}
               </li>
               <li className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">
                 {fmt(t.productsListed, { n: p.products.length })}

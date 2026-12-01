@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PharmacyView, pharmacyMetadata } from "@/components/PharmacyView";
-import { getPharmacy, listPharmacies } from "@/lib/data";
+import { getPharmacy } from "@/lib/data";
 
 // English page. The Hindi page lives at /hi/p/[slug].
 
-export const revalidate = 3600;
+// Rendered per request from the database, so admin edits show immediately.
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
-
-export async function generateStaticParams() {
-  return (await listPharmacies()).map((p) => ({ slug: p.slug }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPharmacy((await params).slug);

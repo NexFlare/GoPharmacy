@@ -43,8 +43,8 @@ export function Catalogue({
   stockUpdatedAt,
 }: {
   products: Product[];
-  pricesUpdatedAt: string;
-  stockUpdatedAt: string;
+  pricesUpdatedAt: string | null;
+  stockUpdatedAt: string | null;
 }) {
   const { t, locale } = useT();
   const [query, setQuery] = useState("");

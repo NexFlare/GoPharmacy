@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { PrintButton } from "@/components/PrintButton";
-import { getPharmacy, listPharmacies, siteUrl } from "@/lib/data";
+import { getPharmacy, siteUrl } from "@/lib/data";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export const metadata: Metadata = { title: "Counter poster", robots: { index: false } };
 
-export async function generateStaticParams() {
-  return (await listPharmacies()).map((p) => ({ slug: p.slug }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function PosterPage({ params }: Props) {
   const p = await getPharmacy((await params).slug);
