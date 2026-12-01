@@ -59,6 +59,8 @@ const en = {
 
   productsTitle: "Medicines & products",
   productsMeta: "Prices updated {prices} · Stock as of {stock}",
+  productsMetaEmpty: "Prices and stock not published yet",
+  notYet: "not yet",
   sortLabel: "Sort by",
   sortBest: "Best match",
   sortBrand: "Brand A–Z",
@@ -156,6 +158,8 @@ const hi: Dict = {
 
   productsTitle: "दवाएँ और उत्पाद",
   productsMeta: "मूल्य अपडेट: {prices} · स्टॉक: {stock} तक",
+  productsMetaEmpty: "मूल्य और स्टॉक अभी प्रकाशित नहीं",
+  notYet: "अभी नहीं",
   sortLabel: "क्रम",
   sortBest: "सबसे उपयुक्त",
   sortBrand: "ब्रांड A–Z",

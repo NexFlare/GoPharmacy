@@ -14,7 +14,7 @@ export default async function PosterPage({ params }: Props) {
   const p = await getPharmacy((await params).slug);
   if (!p) notFound();
 
-  const url = `${siteUrl()}/p/${p.slug}`;
+  const url = `${await siteUrl()}/p/${p.slug}`;
   const qrSvg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#13201c", light: "#ffffff" } });
 
   return (

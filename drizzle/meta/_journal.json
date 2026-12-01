@@ -22,6 +22,13 @@
       "when": 1796153331301,
       "tag": "0002_busy_stock_import",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796166631802,
+      "tag": "0003_revoke_api_on_rls_auto_enable",
+      "breakpoints": true
     }
   ]
 }

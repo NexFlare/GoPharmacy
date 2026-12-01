@@ -100,6 +100,20 @@ export function localizedText(p: Pick<Pharmacy, "name" | "hospitalName" | "distr
   };
 }
 
-export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+/**
+ * Public address of the site, for QR codes and shareable links.
+ * NEXT_PUBLIC_SITE_URL wins when set (use it for a custom domain). Otherwise the address the request came in on,
+ * so links stay right even if the hosting address changes. Only the Host header is used (it's what routes the request);
+ * x-forwarded-host is ignored because a client can set it.
+ */
+export async function siteUrl(): Promise<string> {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const host = h.get("host");
+  if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return "http://localhost:3000";
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const proto = local ? "http" : "https";
+  return `${proto}://${host}`;
 }

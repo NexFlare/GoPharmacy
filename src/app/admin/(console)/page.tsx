@@ -73,7 +73,7 @@ export default async function DashboardPage() {
     { ok: Boolean(pharmacy.nameHi && pharmacy.premisesAddressHi), label: "Hindi name and address added", href: "/admin/profile" },
   ];
 
-  const base = siteUrl();
+  const base = await siteUrl();
   const links = [
     { label: "English", url: `${base}${pharmacyPath("en", pharmacy.slug)}` },
     { label: "हिंदी", url: `${base}${pharmacyPath("hi", pharmacy.slug)}` },
