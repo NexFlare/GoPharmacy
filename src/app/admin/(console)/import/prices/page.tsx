@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { UploadStockForm } from "@/components/admin/UploadStockForm";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { loadAdminContext } from "@/lib/admin/context";
+import { listStockImports } from "@/lib/admin/queries";
 import { PRICE_LIST_HEADERS } from "@/lib/busy/price-list";
 
 export const metadata: Metadata = { title: "Price list from BUSY" };
@@ -13,7 +14,8 @@ const shown = (field: keyof typeof PRICE_LIST_HEADERS, n = 4) =>
     .join(", ");
 
 export default async function PriceListImportPage() {
-  await loadAdminContext();
+  const { pharmacy } = await loadAdminContext();
+  const lastStock = (await listStockImports(pharmacy.id, 10)).find((r) => r.kind === "stock");
   return (
     <>
       <PageHeader
@@ -63,6 +65,15 @@ export default async function PriceListImportPage() {
             </a>
             , copy your items into it and upload that instead. Rows missing any required detail are listed and skipped.
           </p>
+          {lastStock && (
+            <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[13px]">
+              BUSY doesn&apos;t have manufacturer and salt for your items?{" "}
+              <a href={`/admin/import/prices/template?from=${lastStock.id}`} download className="font-semibold text-brand underline underline-offset-2">
+                Download a price list already filled with the item names
+              </a>{" "}
+              from your last Stock Status upload ({lastStock.fileName}), add the details in Excel and upload it here.
+            </p>
+          )}
         </Card>
 
         <Card>

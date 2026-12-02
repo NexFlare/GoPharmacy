@@ -55,9 +55,19 @@ describe("parsePriceList", () => {
     expect(() => parsePriceList([["Item Details", "Unit", "Cl. Qty"], ["A", "Pcs", 2]])).toThrow(BusyParseError);
   });
 
-  it("rejects a Stock Status report with a pointer to the right export", () => {
-    const stock: Cell[][] = [["Item Details", "Unit", "Op.Qty", "Avg.Price", "Cl. Qty", "Price"], ["AB GEL", "Units", 2, 142.86, 4, 150]];
-    expect(() => parsePriceList(stock)).toThrow(/Couldn't find the column headings/);
+  it("recognises a Stock Status report and says where it belongs", () => {
+    const stock: Cell[][] = [["Stock Status"], ["Item Details", "Unit", "Op.Qty", "Avg.Price", "Cl. Qty", "Price"], ["AB GEL", "Units", 2, 142.86, 4, 150]];
+    expect(() => parsePriceList(stock)).toThrow(/This is BUSY's Stock Status report/);
+    expect(() => parsePriceList([["Something", "Else"], ["a", 1]])).toThrow(/Couldn't find the column headings/);
+  });
+
+  it("counts rows with nothing filled in separately, so a half-done template can be uploaded", () => {
+    const head = ["Item Name", "Manufacturer", "Generic Name", "Pack", "PTR", "PTC", "Closing stock (reference)"];
+    const r = parsePriceList([head, ["DONE", "M", "g", "", 1, 2, 5], ["TODO 1", null, null, null, null, null, 3], ["TODO 2", "", "", "", "", "", 0], ["HALF", "M", "", "", "", "", 1]]);
+    expect(r.items.map((i) => i.name)).toEqual(["DONE"]);
+    expect(r.blank).toBe(2);
+    expect(r.problems).toEqual([{ row: 5, name: "HALF", reason: "no generic name, PTR, PTC" }]);
+    expect(() => parsePriceList([head, ["TODO", null, null, null, null, null, 1]])).toThrow(/None of the 1 items have their details filled in yet/);
   });
 });
 

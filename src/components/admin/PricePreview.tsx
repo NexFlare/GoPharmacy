@@ -85,11 +85,14 @@ function ItemTable({ rows }: { rows: PriceListRow[] }) {
 export function PricePreview({
   plan,
   problems,
+  blank,
   columns,
   action,
 }: {
   plan: PricePlan;
   problems: { row: number; name: string; reason: string }[];
+  /** Rows with only an item name: not filled in yet, skipped quietly. */
+  blank: number;
   columns: Record<string, string>;
   action: (prev: ActionState) => Promise<ActionState>;
 }) {
@@ -140,6 +143,13 @@ export function PricePreview({
         ) : null}
         . Check these are right before applying.
       </p>
+
+      {blank > 0 && (
+        <p className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-muted">
+          {blank} item{blank === 1 ? " has" : "s have"} no details filled in yet and {blank === 1 ? "is" : "are"} skipped. Fill them in and upload the file again
+          whenever you&apos;re ready; items already added are just checked for changes.
+        </p>
+      )}
 
       {problems.length > 0 && (
         <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-card">

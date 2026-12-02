@@ -33,6 +33,8 @@ export type PriceListReport = {
   problems: { row: number; name: string; reason: string }[];
   /** Header text of the column each field was read from. */
   columns: Partial<Record<PriceListField, string>>;
+  /** Rows with an item name but none of the details filled in (e.g. a pre-filled template not finished yet). */
+  blank: number;
 };
 
 const MAX_ROWS = 20_000;
@@ -125,6 +127,14 @@ export function parsePriceList(rows: Cell[][]): PriceListReport {
     break;
   }
   if (headerRow === -1) {
+    const looksLikeStockStatus = rows
+      .slice(0, 40)
+      .some((row) => row.some((c) => norm(c) === "item details") && row.some((c) => ["cl. qty", "cl.qty", "cl qty"].includes(norm(c))));
+    if (looksLikeStockStatus) {
+      throw new BusyParseError(
+        "This is BUSY's Stock Status report. It has stock quantities but no manufacturer, generic name or prices. Upload it under \"Update stock from BUSY\". For the price list, use BUSY's item list, or download the template pre-filled with your item names and fill in the details.",
+      );
+    }
     throw new BusyParseError(
       'Couldn\'t find the column headings. The file needs an item name column and price columns ("MRP" and "Purchase Price"). Export the item list from BUSY with those columns, or use the template.',
     );
@@ -141,6 +151,7 @@ export function parsePriceList(rows: Cell[][]): PriceListReport {
   const items: PriceListRow[] = [];
   const problems: PriceListReport["problems"] = [];
   const seen = new Map<string, number>();
+  let blank = 0;
   const at = (row: Cell[], field: PriceListField) => (cols[field] === undefined ? null : row[cols[field]!]);
 
   for (let r = headerRow + 1; r < rows.length; r++) {
@@ -161,6 +172,10 @@ export function parsePriceList(rows: Cell[][]): PriceListReport {
     const generic = textOf(at(row, "generic"));
     const ptrPaise = toPaise(at(row, "ptr"));
     const ptcPaise = toPaise(at(row, "ptc"));
+    if (!manufacturer && !generic && textOf(at(row, "ptr")) === "" && textOf(at(row, "ptc")) === "") {
+      blank++;
+      continue;
+    }
     const gaps = [
       !manufacturer && "manufacturer",
       !generic && "generic name",
@@ -189,8 +204,14 @@ export function parsePriceList(rows: Cell[][]): PriceListReport {
     });
   }
 
-  if (items.length === 0 && problems.length === 0) throw new BusyParseError("The file has no item rows below the column headings.");
-  return { items, problems, columns };
+  if (items.length === 0 && problems.length === 0) {
+    throw new BusyParseError(
+      blank > 0
+        ? `None of the ${blank} items have their details filled in yet. Fill in manufacturer, generic name, PTR and PTC for at least some items, then upload again.`
+        : "The file has no item rows below the column headings.",
+    );
+  }
+  return { items, problems, columns, blank };
 }
 
 // ---- Plan: what applying the list will change. Pure, shown as the preview and re-run when applying. ----

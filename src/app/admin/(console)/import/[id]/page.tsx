@@ -75,11 +75,20 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
             Stock is updated for products on your price list, and this report has no manufacturer, generic name or prices to create them from. Upload your item
             list with prices from BUSY first, then upload this Stock Status report again.
           </p>
+          <p className="mt-2 text-sm text-muted">
+            If BUSY doesn&apos;t hold manufacturer and salt for your items, download a price list already filled with the {items.length} item names from this
+            report, add the details in Excel, and upload it as your price list.
+          </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <ButtonLink href="/admin/import/prices">Upload price list from BUSY</ButtonLink>
-            <ButtonLink href="/admin/products/new" variant="secondary">
-              Add a product by hand
-            </ButtonLink>
+            <ButtonLink href="/admin/import/prices">Upload price list</ButtonLink>
+            {/* A file download from a route handler, so a plain link. */}
+            <a
+              href={`/admin/import/prices/template?from=${imp.id}`}
+              download
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-brand/40"
+            >
+              Download price list with these {items.length} items
+            </a>
           </div>
         </Card>
       ) : (
@@ -94,10 +103,12 @@ type ImportRow = NonNullable<Awaited<ReturnType<typeof getStockImport>>>;
 async function PriceListImport({ imp, pharmacy }: { imp: ImportRow; pharmacy: { id: string; slug: string } }) {
   const items = imp.items as PriceListRow[];
   const problems = imp.skipped as { row: number; name: string; reason: string }[];
-  const columns = ((imp.meta as { columns?: Record<string, string> } | null)?.columns ?? {}) as Record<string, string>;
+  const meta = (imp.meta ?? {}) as { columns?: Record<string, string>; blank?: number };
+  const columns = meta.columns ?? {};
+  const blank = meta.blank ?? 0;
   const description = (
     <>
-      {imp.fileName} · {items.length + problems.length} rows
+      {imp.fileName} · {items.length + problems.length + blank} rows
     </>
   );
 
@@ -134,7 +145,7 @@ async function PriceListImport({ imp, pharmacy }: { imp: ImportRow; pharmacy: { 
   return (
     <>
       <PageHeader title="Check the price list" description={description} back={{ href: "/admin/import/prices", label: "Upload a different file" }} />
-      <PricePreview plan={plan} problems={problems} columns={columns} action={applyPriceList.bind(null, imp.id)} />
+      <PricePreview plan={plan} problems={problems} blank={blank} columns={columns} action={applyPriceList.bind(null, imp.id)} />
     </>
   );
 }

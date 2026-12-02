@@ -146,7 +146,7 @@ export async function uploadPriceList(_prev: ActionState, formData: FormData): P
       fileName: file.name.slice(0, 200),
       items: report.items,
       skipped: report.problems,
-      meta: { columns: report.columns },
+      meta: { columns: report.columns, blank: report.blank },
     })
     .returning({ id: schema.stockImports.id });
   redirect(`/admin/import/${row!.id}`);
