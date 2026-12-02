@@ -12,27 +12,32 @@ export type DB = PostgresJsDatabase<typeof schema>;
 
 const MIGRATIONS_DIR = path.join(process.cwd(), "drizzle");
 
-async function createDb(): Promise<DB> {
-  const url = process.env.DATABASE_URL;
-  if (url) {
-    const { default: postgres } = await import("postgres");
-    // Tuned for short-lived serverless instances behind a transaction-mode pooler (Supabase, port 6543):
-    // - prepare: false: transaction poolers don't support prepared statements.
-    // - Small pool; idle connections close after 10s and every connection is renewed after 5 min, so an instance
-    //   that was frozen and resumed doesn't keep sending queries down a connection that died meanwhile.
-    // - connect_timeout: fail fast instead of hanging until the platform's 30s request limit.
-    // - onnotice: silence harmless NOTICEs (e.g. "schema already exists") in build and server logs.
-    const client = postgres(url, {
-      max: 3,
-      prepare: false,
-      idle_timeout: 10,
-      max_lifetime: 60 * 5,
-      connect_timeout: 8,
-      onnotice: () => {},
-    });
-    return drizzlePostgres(client, { schema });
-  }
+/** A postgres.js client and the Drizzle instance on top of it. */
+interface PgHandle {
+  db: DB;
+  end: () => Promise<void>;
+}
 
+async function createPostgres(url: string): Promise<PgHandle> {
+  const { default: postgres } = await import("postgres");
+  // Tuned for short-lived serverless instances behind a transaction-mode pooler (Supabase, port 6543):
+  // - prepare: false: transaction poolers don't support prepared statements.
+  // - Small pool; idle connections close after 10s and every connection is renewed after 5 min.
+  //   (Those timers stop while an instance is frozen; getDb() handles that case, see STALE_AFTER_MS.)
+  // - connect_timeout: fail fast instead of hanging until the platform's 30s request limit.
+  // - onnotice: silence harmless NOTICEs (e.g. "schema already exists") in build and server logs.
+  const client = postgres(url, {
+    max: 3,
+    prepare: false,
+    idle_timeout: 10,
+    max_lifetime: 60 * 5,
+    connect_timeout: 8,
+    onnotice: () => {},
+  });
+  return { db: drizzlePostgres(client, { schema }), end: () => client.end({ timeout: 5 }) };
+}
+
+async function createEmbedded(): Promise<DB> {
   if (process.env.NODE_ENV === "production" && !process.env.ALLOW_EMBEDDED_DB) {
     throw new Error("DATABASE_URL is not set. Set it to a Postgres connection string (or ALLOW_EMBEDDED_DB=1 for a demo).");
   }
@@ -49,11 +54,47 @@ async function createDb(): Promise<DB> {
   return db as unknown as DB;
 }
 
-// One client per process (survives Next.js dev hot reloads).
-const globalForDb = globalThis as unknown as { __gpDb?: Promise<DB> };
+/**
+ * Connections older than this many ms of idleness are not reused. On Amplify (as on Lambda) an instance is frozen
+ * between requests: postgres.js's idle/lifetime timers don't run while frozen, and the pooler side of the sockets
+ * is gone by the time it thaws, so a query sent on them gets no answer and hangs until the 30s platform limit.
+ * Below idle_timeout (10s), so a live process loses nothing: its idle connections would already be closed.
+ */
+const STALE_AFTER_MS = 8_000;
 
-export function getDb(): Promise<DB> {
-  globalForDb.__gpDb ??= createDb().catch((err) => {
+// One client per process (survives Next.js dev hot reloads).
+const globalForDb = globalThis as unknown as {
+  __gpDb?: Promise<DB>;
+  __gpPg?: { handle: Promise<PgHandle>; lastUsed: number };
+};
+
+function freshPostgres(url: string, now: number) {
+  const handle = createPostgres(url);
+  handle.catch(() => {
+    if (globalForDb.__gpPg?.handle === handle) globalForDb.__gpPg = undefined;
+  });
+  globalForDb.__gpPg = { handle, lastUsed: now };
+  return handle;
+}
+
+export async function getDb(): Promise<DB> {
+  const url = process.env.DATABASE_URL;
+  if (url) {
+    const now = Date.now();
+    const current = globalForDb.__gpPg;
+    if (!current) return (await freshPostgres(url, now)).db;
+    if (now - current.lastUsed > STALE_AFTER_MS) {
+      // Idle too long (likely frozen and resumed): start a new client. Close the old one later rather than now,
+      // in case a request that already holds it is still using it; it's harmless if that close never completes.
+      const old = current.handle;
+      setTimeout(() => old.then((h) => h.end()).catch(() => {}), 60_000).unref();
+      return (await freshPostgres(url, now)).db;
+    }
+    current.lastUsed = now;
+    return (await current.handle).db;
+  }
+
+  globalForDb.__gpDb ??= createEmbedded().catch((err) => {
     globalForDb.__gpDb = undefined;
     throw err;
   });
