@@ -39,7 +39,11 @@ async function main() {
 main().then(
   () => process.exit(0),
   (err) => {
+    // Show the database's own error (code + message), not just drizzle's "Failed query" wrapper.
+    const e = err as { message?: string; code?: string; cause?: { message?: string; code?: string; severity?: string } };
     console.error(err instanceof Error ? err.message : err);
+    if (e.cause) console.error(`Database error${e.cause.code ? ` ${e.cause.code}` : ""}: ${e.cause.message ?? String(e.cause)}`);
+    else if (e.code) console.error(`Database error ${e.code}`);
     process.exit(1);
   },
 );

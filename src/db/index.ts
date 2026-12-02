@@ -16,9 +16,20 @@ async function createDb(): Promise<DB> {
   const url = process.env.DATABASE_URL;
   if (url) {
     const { default: postgres } = await import("postgres");
-    // prepare: false keeps it compatible with transaction-mode poolers (e.g. Supabase pooler on port 6543).
-    // Small pool with idle timeout: serverless instances are many and short-lived; the pooler does the real pooling.
-    const client = postgres(url, { max: 3, prepare: false, idle_timeout: 20, connect_timeout: 10 });
+    // Tuned for short-lived serverless instances behind a transaction-mode pooler (Supabase, port 6543):
+    // - prepare: false: transaction poolers don't support prepared statements.
+    // - Small pool; idle connections close after 10s and every connection is renewed after 5 min, so an instance
+    //   that was frozen and resumed doesn't keep sending queries down a connection that died meanwhile.
+    // - connect_timeout: fail fast instead of hanging until the platform's 30s request limit.
+    // - onnotice: silence harmless NOTICEs (e.g. "schema already exists") in build and server logs.
+    const client = postgres(url, {
+      max: 3,
+      prepare: false,
+      idle_timeout: 10,
+      max_lifetime: 60 * 5,
+      connect_timeout: 8,
+      onnotice: () => {},
+    });
     return drizzlePostgres(client, { schema });
   }
 
