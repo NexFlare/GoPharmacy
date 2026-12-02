@@ -66,9 +66,10 @@ export const products = pgTable(
     category: text("category", { enum: ["medicine", "device", "nutraceutical"] }).notNull(),
     form: text("form", { enum: ["tablet", "vial", "ampoule", "infusion", "syringe", "device", "jar", "sachet"] }).notNull(),
     imageUrl: text("image_url"),
-    // Money in paise (integer) to avoid floating-point rounding.
-    ptrPaise: integer("ptr_paise").notNull(),
-    ptcPaise: integer("ptc_paise").notNull(),
+    // Money in paise (integer) to avoid floating-point rounding. Null until entered: products created from a BUSY
+    // Stock Status upload have no prices (nor generic name / manufacturer, stored as "") until staff add them.
+    ptrPaise: integer("ptr_paise"),
+    ptcPaise: integer("ptc_paise"),
     inStock: boolean("in_stock").notNull().default(true),
     // Item name in BUSY, remembered when linked during a stock import so later imports match automatically.
     busyName: text("busy_name"),

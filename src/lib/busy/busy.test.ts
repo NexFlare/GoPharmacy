@@ -161,3 +161,27 @@ describe("readFirstSheet (.xlsx)", () => {
     await expect(readFirstSheet(new TextEncoder().encode("not excel").buffer as ArrayBuffer)).rejects.toThrow(/Excel \(\.xlsx\)/);
   });
 });
+
+describe("planStockImport with createNew", () => {
+  const items = [
+    { name: "PARAMOL 650", unit: "Strip", closingQty: 5, row: 2 },
+    { name: "NEW SYRUP", unit: "Btl", closingQty: 3, row: 3 },
+    { name: "OLD ITEM", unit: null, closingQty: 0, row: 4 },
+    { name: "SERVICE CHARGE", unit: null, closingQty: -1, row: 5 },
+  ];
+  const products = [{ id: "p1", brand: "Paramol 650", busyName: null, inStock: false }];
+
+  it("adds items that aren't matched, linked or ignored as new products", () => {
+    const plan = planStockImport(items, products, { "SERVICE CHARGE": "ignore" }, "keep", true);
+    expect(plan.matched.map((m) => m.brand)).toEqual(["Paramol 650"]);
+    expect(plan.create.map((c) => c.name)).toEqual(["NEW SYRUP", "OLD ITEM"]);
+    expect(plan.unmatched).toEqual([]);
+    expect(plan.ignored.map((i) => i.name)).toEqual(["SERVICE CHARGE"]);
+  });
+
+  it("creates nothing when switched off, and everything when the price list is empty", () => {
+    expect(planStockImport(items, products).create).toEqual([]);
+    expect(planStockImport(items, [], {}, "keep", true).create).toHaveLength(4);
+  });
+});
+

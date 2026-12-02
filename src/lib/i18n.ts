@@ -92,6 +92,7 @@ const en = {
   stockAsOf: "Stock as of",
   ptrDesc: "Price the pharmacy paid the manufacturer",
   ptcDesc: "Price charged to the patient",
+  priceNotYet: "Not yet published",
   otherBrands: "Other brands of the same generic",
   dialogNote: "Check the pack and price on your bill. Availability can change during the week.",
 
@@ -191,6 +192,7 @@ const hi: Dict = {
   stockAsOf: "स्टॉक की तारीख",
   ptrDesc: "फार्मेसी द्वारा निर्माता को दिया गया मूल्य",
   ptcDesc: "मरीज़ से लिया जाने वाला मूल्य",
+  priceNotYet: "अभी प्रकाशित नहीं",
   otherBrands: "इसी जेनेरिक के अन्य ब्रांड",
   dialogNote: "अपने बिल पर पैक और मूल्य जाँच लें। सप्ताह के दौरान उपलब्धता बदल सकती है।",
 

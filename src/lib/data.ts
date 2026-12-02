@@ -19,8 +19,8 @@ export function toProduct(r: ProductRow): Product {
     category: r.category,
     form: r.form,
     imageUrl: r.imageUrl ?? undefined,
-    ptr: paiseToRupees(r.ptrPaise),
-    ptc: paiseToRupees(r.ptcPaise),
+    ptr: r.ptrPaise === null ? null : paiseToRupees(r.ptrPaise),
+    ptc: r.ptcPaise === null ? null : paiseToRupees(r.ptcPaise),
     inStock: r.inStock,
   };
 }

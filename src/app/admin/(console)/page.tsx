@@ -114,6 +114,13 @@ export default async function DashboardPage() {
         ))}
       </section>
 
+      {stats.missingDetails > 0 && (
+        <Link href="/admin/products?details=missing" className="mt-4 block rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn hover:underline">
+          <b>{stats.missingDetails}</b> product{stats.missingDetails === 1 ? " needs" : "s need"} generic name, manufacturer or prices. They show
+          &quot;—&quot; on your public page until you add them. See the list →
+        </Link>
+      )}
+
       {stats.ptcBelowPtr > 0 && (
         <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
           <b>{stats.ptcBelowPtr}</b> product{stats.ptcBelowPtr === 1 ? " has" : "s have"} a PTC below the PTR. That&apos;s allowed, but check

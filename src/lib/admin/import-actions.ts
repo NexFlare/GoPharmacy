@@ -7,7 +7,7 @@ import { getDb, schema } from "@/db";
 import { logAudit } from "@/lib/audit";
 import { requireActivePharmacy } from "@/lib/auth/current";
 import { planStockImport, type LinkChoices, type MissingPolicy } from "@/lib/busy/plan";
-import { parsePriceList, planPriceImport, type PriceListRow } from "@/lib/busy/price-list";
+import { guessCategory, guessForm, parsePriceList, planPriceImport, type PriceListRow } from "@/lib/busy/price-list";
 import { BusyParseError, parseStockStatus, type BusyStockItem } from "@/lib/busy/stock-status";
 import { MAX_UPLOAD_BYTES, readFirstSheet } from "@/lib/busy/xlsx";
 import { formatDate } from "@/lib/format";
@@ -73,12 +73,36 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
       if (typeof v === "string" && v) links[item.name] = v;
     });
     const missingPolicy: MissingPolicy = formData.get("missing") === "out" ? "out" : "keep";
+    const createNew = formData.get("create") === "on";
 
     const products = await tx
       .select({ id: schema.products.id, brand: schema.products.brand, busyName: schema.products.busyName, inStock: schema.products.inStock })
       .from(schema.products)
       .where(eq(schema.products.pharmacyId, pharmacy.id));
-    const plan = planStockImport(items, products, links, missingPolicy);
+    const plan = planStockImport(items, products, links, missingPolicy, createNew);
+
+    // Items not on the price list become products with their stock. Generic name, manufacturer and prices are left
+    // empty ("—" on the public page) until staff add them; nothing is guessed. The BUSY name is remembered for matching.
+    for (let i = 0; i < plan.create.length; i += 500) {
+      await tx.insert(schema.products).values(
+        plan.create.slice(i, i + 500).map((item) => {
+          const form = guessForm(item.name);
+          return {
+            pharmacyId: pharmacy.id,
+            brand: item.name.slice(0, 120),
+            busyName: item.name,
+            generic: "",
+            manufacturer: "",
+            pack: "",
+            category: guessCategory(form, ""),
+            form,
+            ptrPaise: null,
+            ptcPaise: null,
+            inStock: item.closingQty > 0,
+          };
+        }),
+      );
+    }
 
     const toIn = plan.matched.filter((m) => m.after && !m.before).map((m) => m.productId);
     const toOut = [
@@ -95,10 +119,11 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
         .where(and(eq(schema.products.id, m.productId), eq(schema.products.pharmacyId, pharmacy.id)));
     }
 
-    const inStock = plan.matched.filter((m) => m.after).length + plan.missing.filter((m) => m.after).length;
-    const outOfStock = products.length - inStock;
+    const created = plan.create.length;
+    const inStock = plan.matched.filter((m) => m.after).length + plan.missing.filter((m) => m.after).length + plan.create.filter((c) => c.closingQty > 0).length;
+    const outOfStock = products.length + created - inStock;
     const asOf = imp.asOf ? ` (stock as on ${formatDate(imp.asOf)})` : "";
-    const summary = `Updated stock from BUSY${asOf}: ${plan.changes} changed, ${inStock} in stock, ${outOfStock} out of stock`;
+    const summary = `Updated stock from BUSY${asOf}: ${created ? `${created} new products added, ` : ""}${plan.changes} changed, ${inStock} in stock, ${outOfStock} out of stock`;
 
     await tx.update(schema.pharmacies).set({ stockUpdatedAt: new Date() }).where(eq(schema.pharmacies.id, pharmacy.id));
     const applied = await tx
@@ -112,7 +137,7 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
       userId: user.id,
       action: "stock.import",
       summary,
-      details: { importId, fileName: imp.fileName, matched: plan.matched.length, unmatched: plan.unmatched.length, newLinks: plan.matched.filter((m) => m.newLink).length },
+      details: { importId, fileName: imp.fileName, matched: plan.matched.length, created, unmatched: plan.unmatched.length, newLinks: plan.matched.filter((m) => m.newLink).length },
     });
     return { ok: true } as const;
   });

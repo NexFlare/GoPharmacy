@@ -9,7 +9,7 @@ import { getProduct } from "@/lib/admin/queries";
 
 export const metadata: Metadata = { title: "Edit product" };
 
-const toRupeesText = (paise: number) => (paise / 100).toFixed(2);
+const toRupeesText = (paise: number | null) => (paise === null ? "" : (paise / 100).toFixed(2));
 
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

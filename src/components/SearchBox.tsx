@@ -50,7 +50,7 @@ export function SearchBox({
     }
     if (field !== "brand") {
       const counts = new Map<string, number>();
-      for (const p of products) if (matchesQuery(p.generic, q)) counts.set(p.generic, (counts.get(p.generic) ?? 0) + 1);
+      for (const p of products) if (p.generic && matchesQuery(p.generic, q)) counts.set(p.generic, (counts.get(p.generic) ?? 0) + 1);
       [...counts.entries()]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .slice(0, 4)

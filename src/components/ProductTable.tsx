@@ -1,6 +1,6 @@
 "use client";
 
-import { formatINR } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { useT } from "./LocaleProvider";
 import { ProductImage } from "./ProductImage";
@@ -29,7 +29,7 @@ export function ProductTable({ products, onOpen }: { products: Product[]; onOpen
         <tbody className="divide-y divide-border">
           {products.map((p) => (
             <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer align-middle hover:bg-brand-soft/30">
-              <td className="px-4 py-3 text-muted">{p.manufacturer}</td>
+              <td className="px-4 py-3 text-muted">{p.manufacturer || "—"}</td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <ProductImage product={p} size="thumb" className="h-10 w-10 shrink-0 rounded-lg" />
@@ -39,9 +39,9 @@ export function ProductTable({ products, onOpen }: { products: Product[]; onOpen
                   </button>
                 </div>
               </td>
-              <td className="px-4 py-3">{p.generic}</td>
-              <td className="tabular px-4 py-3 text-right">{formatINR(p.ptr)}</td>
-              <td className="tabular px-4 py-3 text-right font-bold text-brand">{formatINR(p.ptc)}</td>
+              <td className="px-4 py-3">{p.generic || "—"}</td>
+              <td className="tabular px-4 py-3 text-right">{formatPrice(p.ptr)}</td>
+              <td className="tabular px-4 py-3 text-right font-bold text-brand">{formatPrice(p.ptc)}</td>
             </tr>
           ))}
         </tbody>

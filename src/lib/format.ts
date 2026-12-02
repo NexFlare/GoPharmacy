@@ -7,6 +7,17 @@ export function formatINR(value: number): string {
   return inr.format(value);
 }
 
+/** A price that may not be entered yet: "—" until it is. */
+export function formatPrice(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : inr.format(value);
+}
+
+/** Sort helper: prices low → high (or high → low), products without a price last either way. */
+export function comparePrice(a: number | null, b: number | null, dir: "asc" | "desc"): number {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+  return dir === "asc" ? a - b : b - a;
+}
+
 export function formatDate(iso: string | null | undefined, locale: Locale = "en"): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString(intlLocale[locale], {

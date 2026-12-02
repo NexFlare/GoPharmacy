@@ -36,6 +36,13 @@
       "when": 1796193459658,
       "tag": "0004_price_list_import",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796195363596,
+      "tag": "0005_products_from_stock_upload",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { compact, formatDate, formatINR } from "@/lib/format";
+import { comparePrice, compact, formatDate, formatPrice } from "@/lib/format";
 import type { Dict } from "@/lib/i18n";
 import type { ItemCategory, Product } from "@/lib/types";
 import { StockPill } from "./controls";
@@ -43,7 +43,9 @@ export function ProductDialog({
   }, [product?.id]);
 
   const alternatives = product
-    ? allProducts.filter((p) => p.id !== product.id && compact(p.generic) === compact(product.generic)).sort((a, b) => a.ptc - b.ptc)
+    ? compact(product.generic)
+      ? allProducts.filter((p) => p.id !== product.id && compact(p.generic) === compact(product.generic)).sort((a, b) => comparePrice(a.ptc, b.ptc, "asc"))
+      : [] // generic name not entered yet: no comparison
     : [];
 
   return (
@@ -81,13 +83,13 @@ export function ProductDialog({
             <h2 id="product-dialog-title" className="mt-3 font-display text-2xl font-semibold leading-tight">
               {product.brand}
             </h2>
-            <p className="mt-1 text-muted">{product.generic}</p>
+            {product.generic && <p className="mt-1 text-muted">{product.generic}</p>}
 
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted">{t.manufacturer}</dt>
-              <dd className="font-medium">{product.manufacturer}</dd>
+              <dd className="font-medium">{product.manufacturer || "—"}</dd>
               <dt className="text-muted">{t.pack}</dt>
-              <dd className="font-medium">{product.pack}</dd>
+              <dd className="font-medium">{product.pack || "—"}</dd>
               <dt className="text-muted">{t.stockAsOf}</dt>
               <dd className="font-medium">{formatDate(stockUpdatedAt, locale)}</dd>
             </dl>
@@ -95,12 +97,12 @@ export function ProductDialog({
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-surface-muted p-3.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-muted">PTR</p>
-                <p className="tabular mt-1 text-xl font-bold">{formatINR(product.ptr)}</p>
+                <p className="tabular mt-1 text-xl font-bold">{product.ptr === null ? t.priceNotYet : formatPrice(product.ptr)}</p>
                 <p className="mt-1 text-xs leading-snug text-muted">{t.ptrDesc}</p>
               </div>
               <div className="rounded-2xl bg-brand p-3.5 text-white">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-white/75">PTC</p>
-                <p className="tabular mt-1 text-xl font-bold">{formatINR(product.ptc)}</p>
+                <p className="tabular mt-1 text-xl font-bold">{product.ptc === null ? t.priceNotYet : formatPrice(product.ptc)}</p>
                 <p className="mt-1 text-xs leading-snug text-white/80">{t.ptcDesc}</p>
               </div>
             </div>
@@ -116,10 +118,11 @@ export function ProductDialog({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{a.brand}</span>
                           <span className="block truncate text-xs text-muted">
-                            {a.manufacturer} · {a.inStock ? t.inStock : t.outOfStock}
+                            {a.manufacturer ? `${a.manufacturer} · ` : ""}
+                            {a.inStock ? t.inStock : t.outOfStock}
                           </span>
                         </span>
-                        <span className="tabular shrink-0 font-bold text-brand">{formatINR(a.ptc)}</span>
+                        <span className="tabular shrink-0 font-bold text-brand">{formatPrice(a.ptc)}</span>
                       </button>
                     </li>
                   ))}

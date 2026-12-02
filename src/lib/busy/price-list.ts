@@ -223,8 +223,8 @@ export type PriceCatalogProduct = {
   generic: string;
   manufacturer: string;
   pack: string;
-  ptrPaise: number;
-  ptcPaise: number;
+  ptrPaise: number | null;
+  ptcPaise: number | null;
 };
 
 export type PriceUpdate = {
@@ -243,7 +243,7 @@ export type PricePlan = {
 };
 
 const key = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const rupees = (paise: number | null) => paise === null ? "—" : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function planPriceImport(items: PriceListRow[], products: PriceCatalogProduct[]): PricePlan {
   const byBusyName = new Map<string, PriceCatalogProduct>();

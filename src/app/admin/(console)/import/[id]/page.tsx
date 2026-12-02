@@ -68,32 +68,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
           {skipped.length > 5 ? "…" : ""}
         </p>
       )}
-      {products.length === 0 ? (
-        <Card>
-          <p className="font-semibold">Your price list is empty.</p>
-          <p className="mt-1 text-sm text-muted">
-            Stock is updated for products on your price list, and this report has no manufacturer, generic name or prices to create them from. Upload your item
-            list with prices from BUSY first, then upload this Stock Status report again.
-          </p>
-          <p className="mt-2 text-sm text-muted">
-            If BUSY doesn&apos;t hold manufacturer and salt for your items, download a price list already filled with the {items.length} item names from this
-            report, add the details in Excel, and upload it as your price list.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <ButtonLink href="/admin/import/prices">Upload price list</ButtonLink>
-            {/* A file download from a route handler, so a plain link. */}
-            <a
-              href={`/admin/import/prices/template?from=${imp.id}`}
-              download
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-brand/40"
-            >
-              Download price list with these {items.length} items
-            </a>
-          </div>
-        </Card>
-      ) : (
-        <ImportPreview items={items} products={products} action={applyStockImport.bind(null, imp.id)} />
-      )}
+      <ImportPreview items={items} products={products} action={applyStockImport.bind(null, imp.id)} />
     </>
   );
 }

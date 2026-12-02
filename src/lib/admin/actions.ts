@@ -15,7 +15,7 @@ import { fieldErrors, NewPharmacyInput, PharmacistInput, ProductInput, ProfileIn
 
 // Every action re-checks the signed-in user and scopes writes to their active pharmacy.
 
-const rupees = (paise: number) => formatINR(paise / 100);
+const rupees = (paise: number | null) => (paise === null ? "—" : formatINR(paise / 100));
 
 function refresh() {
   revalidatePath("/admin", "layout");

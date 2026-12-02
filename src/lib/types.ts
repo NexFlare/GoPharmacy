@@ -41,8 +41,8 @@ export interface Product {
   category: ItemCategory;
   form: ProductForm;
   imageUrl?: string; // product photo (uploaded by the pharmacy or from the drug master); illustration shown if absent
-  ptr: number; // Price to Retail: hospital pharmacy's purchase rate from manufacturer/marketer
-  ptc: number; // Price to Consumer: price fixed for sale to the patient
+  ptr: number | null; // Price to Retail: hospital pharmacy's purchase rate from manufacturer/marketer. Null until entered.
+  ptc: number | null; // Price to Consumer: price fixed for sale to the patient. Null until entered.
   inStock: boolean; // from the weekly stock snapshot
 }
 

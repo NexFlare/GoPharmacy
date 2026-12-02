@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { compact, formatDate, matchesQuery } from "@/lib/format";
+import { comparePrice, compact, formatDate, matchesQuery } from "@/lib/format";
 import { fmt, type Dict } from "@/lib/i18n";
 import type { ItemCategory, Product } from "@/lib/types";
 import { Chip, Select } from "./controls";
@@ -84,9 +84,9 @@ export function Catalogue({
     const byBrand = (a: Product, b: Product) => a.brand.localeCompare(b.brand);
     switch (sort) {
       case "ptc_asc":
-        return list.sort((a, b) => a.ptc - b.ptc);
+        return list.sort((a, b) => comparePrice(a.ptc, b.ptc, "asc"));
       case "ptc_desc":
-        return list.sort((a, b) => b.ptc - a.ptc);
+        return list.sort((a, b) => comparePrice(a.ptc, b.ptc, "desc"));
       case "brand":
         return list.sort(byBrand);
       default:

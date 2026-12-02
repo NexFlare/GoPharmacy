@@ -84,8 +84,8 @@ async function main() {
             category: pr.category,
             form: pr.form,
             imageUrl: pr.imageUrl,
-            ptrPaise: Math.round(pr.ptr * 100),
-            ptcPaise: Math.round(pr.ptc * 100),
+            ptrPaise: pr.ptr === null ? null : Math.round(pr.ptr * 100),
+            ptcPaise: pr.ptc === null ? null : Math.round(pr.ptc * 100),
             inStock: pr.inStock,
           })),
         );

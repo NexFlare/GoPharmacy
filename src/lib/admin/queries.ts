@@ -6,7 +6,10 @@ import { Uuid } from "./validation";
 
 export const PRODUCTS_PAGE_SIZE = 25;
 
-export type ProductFilters = { q?: string; category?: string; stock?: string; page?: number };
+export type ProductFilters = { q?: string; category?: string; stock?: string; details?: string; page?: number };
+
+/** Products created from a stock upload until staff add generic name, manufacturer and prices. */
+export const missingDetails = sql`(${schema.products.generic} = '' or ${schema.products.manufacturer} = '' or ${schema.products.ptrPaise} is null or ${schema.products.ptcPaise} is null)`;
 
 export async function listProducts(pharmacyId: string, f: ProductFilters) {
   const db = await getDb();
@@ -19,6 +22,7 @@ export async function listProducts(pharmacyId: string, f: ProductFilters) {
   if (f.category === "medicine" || f.category === "device" || f.category === "nutraceutical") where.push(eq(schema.products.category, f.category));
   if (f.stock === "in") where.push(eq(schema.products.inStock, true));
   if (f.stock === "out") where.push(eq(schema.products.inStock, false));
+  if (f.details === "missing") where.push(missingDetails);
 
   const page = Math.max(1, f.page ?? 1);
   const cond = and(...where);
@@ -66,6 +70,7 @@ export async function dashboardStats(pharmacyId: string) {
         total: count(),
         outOfStock: sql<number>`count(*) filter (where ${schema.products.inStock} = false)`.mapWith(Number),
         ptcBelowPtr: sql<number>`count(*) filter (where ${schema.products.ptcPaise} < ${schema.products.ptrPaise})`.mapWith(Number),
+        missingDetails: sql<number>`count(*) filter (where ${missingDetails})`.mapWith(Number),
       })
       .from(schema.products)
       .where(eq(schema.products.pharmacyId, pharmacyId)),
@@ -75,6 +80,7 @@ export async function dashboardStats(pharmacyId: string) {
     products: products?.total ?? 0,
     outOfStock: products?.outOfStock ?? 0,
     ptcBelowPtr: products?.ptcBelowPtr ?? 0,
+    missingDetails: products?.missingDetails ?? 0,
     pharmacists: pharmacists?.total ?? 0,
   };
 }

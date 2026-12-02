@@ -10,9 +10,15 @@ import { formatINR } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Products & prices" };
 
-type SP = { q?: string; category?: string; stock?: string; page?: string; notice?: string };
+type SP = { q?: string; category?: string; stock?: string; details?: string; page?: string; notice?: string };
 
-const rupees = (paise: number) => formatINR(paise / 100);
+const rupees = (paise: number | null) => (paise === null ? "—" : formatINR(paise / 100));
+const needsDetails = (p: { generic: string; manufacturer: string; ptrPaise: number | null; ptcPaise: number | null }) =>
+  !p.generic || !p.manufacturer || p.ptrPaise === null || p.ptcPaise === null;
+
+function DetailsBadge() {
+  return <span className="ml-1.5 inline-flex rounded-full bg-warn-soft px-2 py-0.5 align-middle text-[11px] font-bold text-warn">Details to add</span>;
+}
 
 function StockToggle({ id, inStock, brand }: { id: string; inStock: boolean; brand: string }) {
   return (
@@ -37,6 +43,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     q: sp.q,
     category: sp.category,
     stock: sp.stock,
+    details: sp.details,
     page: Number(sp.page) || 1,
   });
 
@@ -45,11 +52,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     if (sp.q) params.set("q", sp.q);
     if (sp.category) params.set("category", sp.category);
     if (sp.stock) params.set("stock", sp.stock);
+    if (sp.details) params.set("details", sp.details);
     if (p > 1) params.set("page", String(p));
     const s = params.toString();
     return `/admin/products${s ? `?${s}` : ""}`;
   };
-  const filtered = Boolean(sp.q || sp.category || sp.stock);
+  const filtered = Boolean(sp.q || sp.category || sp.stock || sp.details);
 
   return (
     <>
@@ -94,6 +102,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <option value="in">In stock</option>
             <option value="out">Out of stock</option>
           </select>
+          <select name="details" defaultValue={sp.details ?? ""} aria-label="Details" className="col-span-2 h-11 rounded-xl border border-border bg-surface px-3 text-sm sm:col-span-1">
+            <option value="">Any details</option>
+            <option value="missing">Details to add</option>
+          </select>
         </div>
         <button type="submit" className="h-11 rounded-xl bg-text px-5 text-sm font-bold text-white hover:bg-brand-ink">
           Search
@@ -131,8 +143,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     <Link href={`/admin/products/${p.id}`} className="block truncate font-bold hover:text-brand">
                       {p.brand}
                     </Link>
-                    <p className="truncate text-[13px] text-muted">{p.generic}</p>
-                    <p className="text-xs text-muted">{p.pack}</p>
+                    {needsDetails(p) && <DetailsBadge />}
+                    {p.generic && <p className="truncate text-[13px] text-muted">{p.generic}</p>}
+                    {p.pack && <p className="text-xs text-muted">{p.pack}</p>}
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
@@ -165,14 +178,15 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 {rows.map((p) => (
                   <tr key={p.id} className="align-middle">
                     <td className="px-4 py-3">
-                      <span className="block font-semibold">{p.brand}</span>
-                      <span className="block text-xs text-muted">
-                        {p.generic} · {p.pack}
+                      <span className="block font-semibold">
+                        {p.brand}
+                        {needsDetails(p) && <DetailsBadge />}
                       </span>
+                      <span className="block text-xs text-muted">{[p.generic, p.pack].filter(Boolean).join(" · ")}</span>
                     </td>
-                    <td className="px-4 py-3 text-muted">{p.manufacturer}</td>
+                    <td className="px-4 py-3 text-muted">{p.manufacturer || "—"}</td>
                     <td className="tabular px-4 py-3 text-right">{rupees(p.ptrPaise)}</td>
-                    <td className={`tabular px-4 py-3 text-right font-bold ${p.ptcPaise < p.ptrPaise ? "text-warn" : "text-brand"}`}>{rupees(p.ptcPaise)}</td>
+                    <td className={`tabular px-4 py-3 text-right font-bold ${p.ptcPaise !== null && p.ptrPaise !== null && p.ptcPaise < p.ptrPaise ? "text-warn" : "text-brand"}`}>{rupees(p.ptcPaise)}</td>
                     <td className="px-4 py-3">
                       <StockToggle id={p.id} inStock={p.inStock} brand={p.brand} />
                     </td>

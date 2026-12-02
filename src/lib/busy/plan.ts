@@ -31,6 +31,8 @@ export type PlanRow = {
 
 export type StockPlan = {
   matched: PlanRow[];
+  /** Items to add as new products (when createNew is on): everything not matched, linked or ignored. */
+  create: BusyStockItem[];
   unmatched: BusyStockItem[];
   ignored: BusyStockItem[];
   /** Products in the catalogue that aren't in the file. */
@@ -39,7 +41,13 @@ export type StockPlan = {
   changes: number;
 };
 
-export function planStockImport(items: BusyStockItem[], products: CatalogProduct[], links: LinkChoices = {}, missingPolicy: MissingPolicy = "keep"): StockPlan {
+export function planStockImport(
+  items: BusyStockItem[],
+  products: CatalogProduct[],
+  links: LinkChoices = {},
+  missingPolicy: MissingPolicy = "keep",
+  createNew = false,
+): StockPlan {
   const byBusyName = new Map<string, CatalogProduct>();
   const byBrand = new Map<string, CatalogProduct>();
   for (const p of products) {
@@ -82,5 +90,5 @@ export function planStockImport(items: BusyStockItem[], products: CatalogProduct
     .map((p) => ({ productId: p.id, brand: p.brand, before: p.inStock, after: missingPolicy === "out" ? false : p.inStock }));
 
   const changes = matched.filter((m) => m.before !== m.after).length + missing.filter((m) => m.before !== m.after).length;
-  return { matched, unmatched, ignored, missing, changes };
+  return createNew ? { matched, create: unmatched, unmatched: [], ignored, missing, changes } : { matched, create: [], unmatched, ignored, missing, changes };
 }
