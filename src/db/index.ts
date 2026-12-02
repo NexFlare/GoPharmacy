@@ -1,6 +1,7 @@
 import path from "node:path";
 import { drizzle as drizzlePostgres, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "./schema";
+import { sessionModeUrl } from "./url";
 
 /**
  * Database client.
@@ -20,13 +21,13 @@ interface PgHandle {
 
 async function createPostgres(url: string): Promise<PgHandle> {
   const { default: postgres } = await import("postgres");
-  // Tuned for short-lived serverless instances behind a transaction-mode pooler (Supabase, port 6543):
-  // - prepare: false: transaction poolers don't support prepared statements.
+  // Tuned for short-lived serverless instances behind Supabase's pooler (see sessionModeUrl for the mode):
+  // - prepare: false: also safe on a transaction-mode pooler, which doesn't support prepared statements.
   // - Small pool; idle connections close after 10s and every connection is renewed after 5 min.
   //   (Those timers stop while an instance is frozen; getDb() handles that case, see STALE_AFTER_MS.)
   // - connect_timeout: fail fast instead of hanging until the platform's 30s request limit.
   // - onnotice: silence harmless NOTICEs (e.g. "schema already exists") in build and server logs.
-  const client = postgres(url, {
+  const client = postgres(sessionModeUrl(url), {
     max: 3,
     prepare: false,
     idle_timeout: 10,
