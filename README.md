@@ -11,9 +11,10 @@ Public disclosure websites for hospital in-patient pharmacies in Uttar Pradesh, 
 **Admin** (`/admin`, login required, works on phones)
 - **Dashboard**: weekly price/stock status with one-tap "still current" confirmation, compliance checklist, public links, poster, recent activity
 - **Products & prices**: search/filter, add/edit/remove, one-tap stock toggle, PTC-below-PTR warning
-- **Pharmacists**: add/edit/remove (name, registration no., role in English/Hindi, photo link)
+- **Pharmacists**: add/edit/remove (name, registration no., role in English/Hindi, photo upload to S3, resized on the phone)
 - **Pharmacy & license**: all public details, with Hindi versions
-- **Update stock from BUSY**: upload BUSY's Stock Status report (.xlsx) → preview (changes, link BUSY item names to products once, choose what happens to products not in the file) → apply. Closing qty > 0 = in stock.
+- **Update stock from BUSY**: upload BUSY's Stock Status report (.xlsx) → preview → apply. Stock from **Cl. Qty** (> 0 = in stock), PTR from **Price**, PTC from the **Avg.Price after Sale** (a 0 keeps the current price). Items not on the list are added as products; generic name and manufacturer (not in the report) are filled in later, by hand or with the price list upload.
+- **Price list from BUSY**: upload an item list (or the template, optionally pre-filled with the item names from a stock upload) with manufacturer, generic name, PTR and PTC.
 - **Platform admin only**: switch between pharmacies, add a pharmacy with a staff login
 
 Two roles: **admin** (platform operator, every pharmacy) and **staff** (their own pharmacy only). Every change is recorded in an activity log.
@@ -82,6 +83,4 @@ Passwords are hashed with scrypt. Sessions are signed httpOnly cookies valid for
 
 ## Not built yet
 
-- Importing prices (PTR/PTC) from BUSY. The stock import is done; prices need a BUSY export that has purchase rate and MRP / sale price
-- Photo upload (photos are web links for now)
 - Self-service password reset (an admin resets it with `user:create --reset`)

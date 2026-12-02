@@ -62,7 +62,6 @@ export const PharmacistInput = z.object({
   registrationNo: text(60, "Registration number"),
   role: optionalText(80),
   roleHi: optionalText(80),
-  photoUrl: httpUrl,
 });
 export type PharmacistInput = z.infer<typeof PharmacistInput>;
 

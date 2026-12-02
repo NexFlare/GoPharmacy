@@ -54,8 +54,9 @@ describe("ProductInput", () => {
 
 describe("PharmacistInput", () => {
   it("requires name and registration number; empty optionals become null", () => {
-    const r = PharmacistInput.parse({ name: "Asha", registrationNo: "UPPC/1", role: "", roleHi: "  ", photoUrl: "" });
-    expect(r).toEqual({ name: "Asha", registrationNo: "UPPC/1", role: null, roleHi: null, photoUrl: null });
+    // The photo is a file, handled by the action (lib/storage), so the text fields ignore it.
+    const r = PharmacistInput.parse({ name: "Asha", registrationNo: "UPPC/1", role: "", roleHi: "  ", photo: "ignored" });
+    expect(r).toEqual({ name: "Asha", registrationNo: "UPPC/1", role: null, roleHi: null });
     expect(PharmacistInput.safeParse({ name: "", registrationNo: "" }).success).toBe(false);
   });
 });

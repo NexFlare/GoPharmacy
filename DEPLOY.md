@@ -64,7 +64,29 @@ Copy the 64-character result. This is your **`SESSION_SECRET`**. Keep it secret.
    - **Add `NEXT_PUBLIC_SITE_URL`** = the app address (no trailing slash). The QR poster uses it.
 5. **Redeploy** (variables take effect on the next deployment) so the QR code picks up the address.
 
-## 5. Add the first pharmacy
+## 5. Pharmacist photos (S3)
+
+Photos are stored in an S3 bucket in the same AWS account. The app reaches it through an Amplify **S3 integration**:
+Amplify gives the server short-lived credentials limited to that bucket, so no access keys are stored anywhere.
+
+1. **Bucket** (already created for this app): `gopharmacy-media-794339549546` in `ap-south-1`.
+   Encrypted at rest (SSE-S3), HTTPS only, ACLs disabled, and public read on `pharmacists/*` only
+   (the order requires the photos on the public page). Everything else in it is private and it can't be listed.
+2. **Connect it to the app** (once), from a computer with the AWS CLI signed in to this account:
+
+   ```bash
+   aws amplifygen3 integration connect s3 --name pharmacist_photos --id gopharmacy-media-794339549546 \
+     --app gopharmacy --env production --region ap-south-1
+   ```
+
+   Or in the Amplify console: the app → **Integrations** → connect **Amazon S3** → choose the bucket → environment **production**.
+   This adds `BUCKET_NAME` and `BUCKET_REGION` to the environment.
+3. **Redeploy** production. The pharmacist form then shows **Add photo** (until then it says photo upload isn't set up).
+
+Photos are resized to at most 800 px on the phone before upload (which also strips location data), checked on the
+server (JPG, PNG or WebP, up to 5 MB), and the old file is deleted when a photo is replaced or removed.
+
+## 6. Add the first pharmacy
 
 In the admin, use **+ Add a pharmacy**. Fill in the pharmacy and license details, and optionally create the staff login. Its password is shown once, so share it privately. Then add pharmacists and products, and print the QR poster from the dashboard.
 

@@ -94,11 +94,12 @@ export function SelectInput({
   );
 }
 
-export function SubmitButton({ children, pendingText = "Saving…", variant = "primary", className = "" }: {
+export function SubmitButton({ children, pendingText = "Saving…", variant = "primary", className = "", disabled = false }: {
   children: ReactNode;
   pendingText?: string;
   variant?: "primary" | "secondary" | "danger";
   className?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   const styles = {
@@ -109,8 +110,8 @@ export function SubmitButton({ children, pendingText = "Saving…", variant = "p
   return (
     <button
       type="submit"
-      disabled={pending}
-      aria-disabled={pending}
+      disabled={pending || disabled}
+      aria-disabled={pending || disabled}
       className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition disabled:opacity-60 ${styles} ${className}`}
     >
       {pending && (

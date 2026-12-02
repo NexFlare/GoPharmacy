@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/admin/ui";
 import { deletePharmacist, updatePharmacist } from "@/lib/admin/actions";
 import { loadAdminContext } from "@/lib/admin/context";
 import { getPharmacist } from "@/lib/admin/queries";
+import { photoUploadsEnabled } from "@/lib/storage";
 
 export const metadata: Metadata = { title: "Edit pharmacist" };
 
@@ -20,6 +21,7 @@ export default async function EditPharmacistPage({ params }: { params: Promise<{
       <PharmacistForm
         action={updatePharmacist.bind(null, ph.id)}
         submitLabel="Save changes"
+        photoUploads={photoUploadsEnabled()}
         initial={{ name: ph.name, registrationNo: ph.registrationNo, role: ph.role ?? "", roleHi: ph.roleHi ?? "", photoUrl: ph.photoUrl ?? "" }}
       />
       <form action={deletePharmacist.bind(null, ph.id)} className="mt-10 border-t border-border pt-6">

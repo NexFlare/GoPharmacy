@@ -12,6 +12,7 @@ import { generatePassword, hashPassword } from "@/lib/auth/password";
 import { formatINR } from "@/lib/format";
 import type { ActionState } from "./action-state";
 import { fieldErrors, NewPharmacyInput, PharmacistInput, ProductInput, ProfileInput, Uuid } from "./validation";
+import { deleteStoredPhoto, savePharmacistPhoto } from "@/lib/storage";
 
 // Every action re-checks the signed-in user and scopes writes to their active pharmacy.
 
@@ -143,14 +144,32 @@ export async function toggleStock(id: string) {
 
 /* ───────────── Pharmacists ───────────── */
 
+/** The photo chosen on the form, if any: a non-empty file in the "photo" field. */
+function chosenPhoto(formData: FormData): File | null {
+  const f = formData.get("photo");
+  return f instanceof File && f.size > 0 ? f : null;
+}
+
 export async function createPharmacist(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { user, pharmacy } = await requireActivePharmacy();
   const parsed = PharmacistInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error, formData);
+  let photoUrl: string | null = null;
+  const photo = chosenPhoto(formData);
+  if (photo) {
+    const saved = await savePharmacistPhoto(pharmacy.id, photo);
+    if ("error" in saved) return { message: saved.error, fieldErrors: { photo: saved.error }, values: formValues(formData) };
+    photoUrl = saved.url;
+  }
   const db = await getDb();
   await db.transaction(async (tx) => {
-    await tx.insert(schema.pharmacists).values({ ...parsed.data, pharmacyId: pharmacy.id });
-    await logAudit(tx, { pharmacyId: pharmacy.id, userId: user.id, action: "pharmacist.create", summary: `Added pharmacist ${parsed.data.name}` });
+    await tx.insert(schema.pharmacists).values({ ...parsed.data, photoUrl, pharmacyId: pharmacy.id });
+    await logAudit(tx, {
+      pharmacyId: pharmacy.id,
+      userId: user.id,
+      action: "pharmacist.create",
+      summary: `Added pharmacist ${parsed.data.name}${photoUrl ? " with photo" : ""}`,
+    });
   });
   refresh();
   redirect("/admin/pharmacists?notice=created");
@@ -162,17 +181,39 @@ export async function updatePharmacist(id: string, _prev: ActionState, formData:
   const parsed = PharmacistInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error, formData);
   const db = await getDb();
+  const existing = await db.query.pharmacists.findFirst({
+    where: and(eq(schema.pharmacists.id, id), eq(schema.pharmacists.pharmacyId, pharmacy.id)),
+    columns: { photoUrl: true },
+  });
+  if (!existing) return { message: "Pharmacist not found. They may have been removed." };
+
+  // Photo: a new file replaces the old one; "remove" clears it; otherwise it stays as it is.
+  let photoUrl = existing.photoUrl;
+  const photo = chosenPhoto(formData);
+  if (photo) {
+    const saved = await savePharmacistPhoto(pharmacy.id, photo);
+    if ("error" in saved) return { message: saved.error, fieldErrors: { photo: saved.error }, values: formValues(formData) };
+    photoUrl = saved.url;
+  } else if (formData.get("removePhoto") === "on") {
+    photoUrl = null;
+  }
+
   const updated = await db.transaction(async (tx) => {
     const rows = await tx
       .update(schema.pharmacists)
-      .set(parsed.data)
+      .set({ ...parsed.data, photoUrl })
       .where(and(eq(schema.pharmacists.id, id), eq(schema.pharmacists.pharmacyId, pharmacy.id)))
       .returning({ id: schema.pharmacists.id });
     if (!rows.length) return false;
-    await logAudit(tx, { pharmacyId: pharmacy.id, userId: user.id, action: "pharmacist.update", summary: `Updated pharmacist ${parsed.data.name}` });
+    const photoNote = photoUrl === existing.photoUrl ? "" : photoUrl ? " (new photo)" : " (photo removed)";
+    await logAudit(tx, { pharmacyId: pharmacy.id, userId: user.id, action: "pharmacist.update", summary: `Updated pharmacist ${parsed.data.name}${photoNote}` });
     return true;
   });
-  if (!updated) return { message: "Pharmacist not found. They may have been removed." };
+  if (!updated) {
+    if (photoUrl !== existing.photoUrl) await deleteStoredPhoto(photoUrl);
+    return { message: "Pharmacist not found. They may have been removed." };
+  }
+  if (photoUrl !== existing.photoUrl) await deleteStoredPhoto(existing.photoUrl);
   refresh();
   redirect("/admin/pharmacists?notice=updated");
 }
@@ -181,13 +222,15 @@ export async function deletePharmacist(id: string) {
   const { user, pharmacy } = await requireActivePharmacy();
   if (!Uuid.safeParse(id).success) redirect("/admin/pharmacists");
   const db = await getDb();
-  await db.transaction(async (tx) => {
+  const removed = await db.transaction(async (tx) => {
     const [row] = await tx
       .delete(schema.pharmacists)
       .where(and(eq(schema.pharmacists.id, id), eq(schema.pharmacists.pharmacyId, pharmacy.id)))
-      .returning({ name: schema.pharmacists.name });
+      .returning({ name: schema.pharmacists.name, photoUrl: schema.pharmacists.photoUrl });
     if (row) await logAudit(tx, { pharmacyId: pharmacy.id, userId: user.id, action: "pharmacist.delete", summary: `Removed pharmacist ${row.name}` });
+    return row;
   });
+  await deleteStoredPhoto(removed?.photoUrl);
   refresh();
   redirect("/admin/pharmacists?notice=deleted");
 }
