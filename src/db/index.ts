@@ -84,10 +84,9 @@ export async function getDb(): Promise<DB> {
     const current = globalForDb.__gpPg;
     if (!current) return (await freshPostgres(url, now)).db;
     if (now - current.lastUsed > STALE_AFTER_MS) {
-      // Idle too long (likely frozen and resumed): start a new client. Close the old one later rather than now,
-      // in case a request that already holds it is still using it; it's harmless if that close never completes.
-      const old = current.handle;
-      setTimeout(() => old.then((h) => h.end()).catch(() => {}), 60_000).unref();
+      // Idle too long (likely frozen and resumed): start a new client. The old one is never closed explicitly:
+      // a request may still hold it, and closing it under that request destroys its queries (seen on Amplify).
+      // Its connections close by themselves (idle_timeout), after which it holds nothing and is garbage-collected.
       return (await freshPostgres(url, now)).db;
     }
     current.lastUsed = now;
