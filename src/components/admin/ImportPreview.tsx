@@ -17,7 +17,14 @@ type Product = {
   pack: string;
   busyName: string | null;
   inStock: boolean;
+  ptrPaise?: number | null;
+  ptcPaise?: number | null;
 };
+
+const rupees = (paise: number | null) =>
+  paise === null
+    ? "—"
+    : `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const label = (p: Product) => `${p.brand} · ${p.pack}`;
 
@@ -51,6 +58,13 @@ export function ImportPreview({
   const [missing, setMissing] = useState<MissingPolicy>("keep");
   // Add BUSY items that aren't on the price list as new products (details to be filled in later).
   const [createNew, setCreateNew] = useState(true);
+  // Set PTR / PTC from the report's Price and average sale price columns, when the report has them.
+  const hasPrices = useMemo(
+    () => items.some((i) => i.ptrPaise != null || i.ptcPaise != null),
+    [items],
+  );
+  const [updatePrices, setUpdatePrices] = useState(true);
+  const usePrices = hasPrices && updatePrices;
 
   // Items that need a manual link: those the automatic matching can't place. Stable while choices change.
   const needsLink = useMemo(() => {
@@ -69,8 +83,9 @@ export function ImportPreview({
   }, [linkIds, items]);
 
   const plan = useMemo(
-    () => planStockImport(items, products, links, missing, createNew),
-    [items, products, links, missing, createNew],
+    () =>
+      planStockImport(items, products, links, missing, createNew, usePrices),
+    [items, products, links, missing, createNew, usePrices],
   );
   const byLabel = useMemo(
     () => new Map(products.map((p) => [label(p), p.id])),
@@ -94,6 +109,7 @@ export function ImportPreview({
         ) : null,
       )}
       {createNew && <input type="hidden" name="create" value="on" />}
+      {usePrices && <input type="hidden" name="prices" value="on" />}
 
       <section
         aria-label="Summary"
@@ -125,6 +141,58 @@ export function ImportPreview({
         ))}
       </section>
 
+      {hasPrices && (
+        <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-card">
+          <h2 className="font-bold">Prices from this report</h2>
+          <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl bg-surface-muted px-4 py-3 text-sm">
+            <input
+              type="checkbox"
+              checked={updatePrices}
+              onChange={(e) => setUpdatePrices(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]"
+            />
+            <span>
+              <b>Update PTR and PTC</b>: PTR from the <b>Price</b> column, PTC
+              from the average <b>Sale</b> price. Where BUSY shows 0 (no sales
+              or no stock this period), the current price is kept.
+            </span>
+          </label>
+          {usePrices && (
+            <p className="mt-3 text-sm text-muted">
+              {createNew && plan.create.length > 0
+                ? `${plan.create.filter((c) => c.ptrPaise != null || c.ptcPaise != null).length} of the new products get prices. `
+                : ""}
+              {plan.priceChanges > 0
+                ? `${plan.priceChanges} product${plan.priceChanges === 1 ? "" : "s"} on your list change price:`
+                : products.length > 0
+                  ? "No price changes for products already on your list."
+                  : ""}
+            </p>
+          )}
+          {usePrices && plan.priceChanges > 0 && (
+            <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto text-sm">
+              {plan.matched
+                .filter((m) => m.newPtrPaise !== null || m.newPtcPaise !== null)
+                .map((m) => (
+                  <li key={m.productId} className="py-2">
+                    <span className="font-semibold">{m.brand}</span>
+                    <span className="block text-muted">
+                      {[
+                        m.newPtrPaise !== null &&
+                          `PTR ${rupees(m.oldPtrPaise)} → ${rupees(m.newPtrPaise)}`,
+                        m.newPtcPaise !== null &&
+                          `PTC ${rupees(m.oldPtcPaise)} → ${rupees(m.newPtcPaise)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       {needsLink.length > 0 && (
         <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-card">
           <h2 className="font-bold">
@@ -141,9 +209,10 @@ export function ImportPreview({
               className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]"
             />
             <span>
-              <b>Add them as new products</b>, with their stock. Generic name,
-              manufacturer and prices stay blank (&quot;—&quot; on your public
-              page) until you add them on the Products page.
+              <b>Add them as new products</b>, with their stock
+              {usePrices ? " and prices" : ""}. Generic name and manufacturer
+              {usePrices ? "" : " and prices"} stay blank (&quot;—&quot; on your
+              public page) until you add them on the Products page.
             </span>
           </label>
           {products.length === 0 ? (

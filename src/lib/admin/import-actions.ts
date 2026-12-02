@@ -74,15 +74,24 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
     });
     const missingPolicy: MissingPolicy = formData.get("missing") === "out" ? "out" : "keep";
     const createNew = formData.get("create") === "on";
+    const updatePrices = formData.get("prices") === "on";
 
     const products = await tx
-      .select({ id: schema.products.id, brand: schema.products.brand, busyName: schema.products.busyName, inStock: schema.products.inStock })
+      .select({
+        id: schema.products.id,
+        brand: schema.products.brand,
+        busyName: schema.products.busyName,
+        inStock: schema.products.inStock,
+        ptrPaise: schema.products.ptrPaise,
+        ptcPaise: schema.products.ptcPaise,
+      })
       .from(schema.products)
       .where(eq(schema.products.pharmacyId, pharmacy.id));
-    const plan = planStockImport(items, products, links, missingPolicy, createNew);
+    const plan = planStockImport(items, products, links, missingPolicy, createNew, updatePrices);
 
-    // Items not on the price list become products with their stock. Generic name, manufacturer and prices are left
-    // empty ("—" on the public page) until staff add them; nothing is guessed. The BUSY name is remembered for matching.
+    // Items not on the price list become products with their stock, and with PTR / PTC from the report when prices are
+    // being updated (a price of 0 in BUSY is left empty). Generic name and manufacturer aren't in the report: they stay
+    // empty ("—" on the public page) until staff add them. The BUSY name is remembered for matching.
     for (let i = 0; i < plan.create.length; i += 500) {
       await tx.insert(schema.products).values(
         plan.create.slice(i, i + 500).map((item) => {
@@ -96,8 +105,8 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
             pack: "",
             category: guessCategory(form, ""),
             form,
-            ptrPaise: null,
-            ptcPaise: null,
+            ptrPaise: updatePrices ? (item.ptrPaise ?? null) : null,
+            ptcPaise: updatePrices ? (item.ptcPaise ?? null) : null,
             inStock: item.closingQty > 0,
           };
         }),
@@ -112,6 +121,12 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
     const scope = (ids: string[]) => and(eq(schema.products.pharmacyId, pharmacy.id), inArray(schema.products.id, ids));
     if (toIn.length) await tx.update(schema.products).set({ inStock: true }).where(scope(toIn));
     if (toOut.length) await tx.update(schema.products).set({ inStock: false }).where(scope(toOut));
+    for (const m of plan.matched.filter((m) => m.newPtrPaise !== null || m.newPtcPaise !== null)) {
+      await tx
+        .update(schema.products)
+        .set({ ...(m.newPtrPaise !== null ? { ptrPaise: m.newPtrPaise } : {}), ...(m.newPtcPaise !== null ? { ptcPaise: m.newPtcPaise } : {}) })
+        .where(and(eq(schema.products.id, m.productId), eq(schema.products.pharmacyId, pharmacy.id)));
+    }
     for (const m of plan.matched.filter((m) => m.newLink)) {
       await tx
         .update(schema.products)
@@ -123,9 +138,14 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
     const inStock = plan.matched.filter((m) => m.after).length + plan.missing.filter((m) => m.after).length + plan.create.filter((c) => c.closingQty > 0).length;
     const outOfStock = products.length + created - inStock;
     const asOf = imp.asOf ? ` (stock as on ${formatDate(imp.asOf)})` : "";
-    const summary = `Updated stock from BUSY${asOf}: ${created ? `${created} new products added, ` : ""}${plan.changes} changed, ${inStock} in stock, ${outOfStock} out of stock`;
+    const createdWithPrice = updatePrices ? plan.create.filter((c) => c.ptrPaise != null || c.ptcPaise != null).length : 0;
+    const pricesSet = plan.priceChanges + createdWithPrice;
+    const summary = `Updated stock from BUSY${asOf}: ${created ? `${created} new products added, ` : ""}${plan.changes} changed, ${inStock} in stock, ${outOfStock} out of stock${pricesSet ? `, prices updated for ${pricesSet}` : ""}`;
 
-    await tx.update(schema.pharmacies).set({ stockUpdatedAt: new Date() }).where(eq(schema.pharmacies.id, pharmacy.id));
+    await tx
+      .update(schema.pharmacies)
+      .set({ stockUpdatedAt: new Date(), ...(pricesSet ? { pricesUpdatedAt: new Date() } : {}) })
+      .where(eq(schema.pharmacies.id, pharmacy.id));
     const applied = await tx
       .update(schema.stockImports)
       .set({ appliedAt: new Date(), summary })
@@ -137,7 +157,15 @@ export async function applyStockImport(importId: string, _prev: ActionState, for
       userId: user.id,
       action: "stock.import",
       summary,
-      details: { importId, fileName: imp.fileName, matched: plan.matched.length, created, unmatched: plan.unmatched.length, newLinks: plan.matched.filter((m) => m.newLink).length },
+      details: {
+        importId,
+        fileName: imp.fileName,
+        matched: plan.matched.length,
+        created,
+        pricesSet,
+        unmatched: plan.unmatched.length,
+        newLinks: plan.matched.filter((m) => m.newLink).length,
+      },
     });
     return { ok: true } as const;
   });

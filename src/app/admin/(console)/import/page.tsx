@@ -23,7 +23,10 @@ export default async function ImportPage() {
       <Card className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-bold">Adding products or changing prices?</h2>
-          <p className="mt-1 text-sm text-muted">Upload your item list with prices from BUSY. It adds new products and updates PTR, PTC and details.</p>
+          <p className="mt-1 text-sm text-muted">
+            Upload your item list with prices from BUSY. It adds new products
+            and updates PTR, PTC and details.
+          </p>
         </div>
         <ButtonLink href="/admin/import/prices" variant="secondary">
           Upload price list
@@ -38,7 +41,8 @@ export default async function ImportPage() {
               Open the <b>Stock Status</b> report (Display menu).
             </li>
             <li>
-              Choose <b>All Items</b> and all material centres, with the period ending <b>today</b>.
+              Choose <b>All Items</b> and all material centres, with the period
+              ending <b>today</b>.
             </li>
             <li>
               Export it to <b>Excel (.xlsx)</b> and save the file.
@@ -46,7 +50,10 @@ export default async function ImportPage() {
             <li>Upload it here, check the preview, then apply.</li>
           </ol>
           <p className="mt-3 text-[13px] text-muted">
-            Only stock status is updated (in stock / out of stock). Prices aren&apos;t in this report, so they don&apos;t change.
+            Stock comes from <b>Cl. Qty</b>, PTR from <b>Price</b> and PTC from
+            the average <b>Sale</b> price. Items not on your list are added.
+            Generic name and manufacturer aren&apos;t in this report: add them
+            on the Products page or with a price list upload.
           </p>
         </Card>
 
@@ -61,17 +68,23 @@ export default async function ImportPage() {
           <ul className="mt-2 divide-y divide-border text-sm">
             {recent.map((r) => (
               <li key={r.id}>
-                <Link href={`/admin/import/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:text-brand">
+                <Link
+                  href={`/admin/import/${r.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:text-brand"
+                >
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">
                       {r.kind === "prices" ? "Price list · " : "Stock · "}
                       {r.fileName}
                     </span>
                     <span className="block text-xs text-muted">
-                      {r.asOf ? `Stock as on ${formatDate(r.asOf)} · ` : ""}uploaded {formatDate(r.createdAt.toISOString())}
+                      {r.asOf ? `Stock as on ${formatDate(r.asOf)} · ` : ""}
+                      uploaded {formatDate(r.createdAt.toISOString())}
                     </span>
                   </span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${r.appliedAt ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${r.appliedAt ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}
+                  >
                     {r.appliedAt ? "Applied" : "Not applied"}
                   </span>
                 </Link>

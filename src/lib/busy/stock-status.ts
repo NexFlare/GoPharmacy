@@ -3,10 +3,13 @@
 //
 // Layout seen in BUSY exports:
 //   title rows ("Stock Status", "From 1-11-2026 to 30-11-2026", "All Items" …)
-//   header row: Item Details | Unit | Op.Qty | Avg.Price | … | Cl. Qty | Price | Cl. Amt.
+//   header row: Item Details | Unit | Op.Qty | Avg.Price | Op.Amt. | Purc. | Avg.Price | Amt.In | Sale | Avg.Price | Amt.Out | Cl. Qty | Price | Cl. Amt.
 //   one row per item
 //   a "Total" row (BUSY puts the word in the Unit column, with the name blank)
-// Several columns share a name (three "Avg.Price"), so we locate columns by their own header text only.
+// Several columns share a name (three "Avg.Price"), so columns are found by header text and position:
+//   stock = "Cl. Qty"; PTR = "Price" (the closing rate); PTC = the "Avg.Price" right after "Sale" (average selling price).
+// The pharmacy confirmed this mapping for their BUSY reports. A price of 0 (no sales, or no closing stock) means
+// "not known", not "free", so it's stored as null.
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -16,6 +19,10 @@ export type BusyStockItem = {
   unit: string | null;
   /** Closing quantity. Can be negative in BUSY (services, sales entered before purchases). */
   closingQty: number;
+  /** PTR in paise from the "Price" column; null when the report has no such column or the value is 0 / blank. */
+  ptrPaise?: number | null;
+  /** PTC in paise from the average sale price; null when absent or 0. Optional: older stored uploads lack both. */
+  ptcPaise?: number | null;
   /** 1-based row number in the sheet, for messages. */
   row: number;
 };
@@ -39,6 +46,18 @@ const NAME_HEADERS = ["item details", "item name", "name of item", "particulars"
 // In priority order: specific "closing" headers first, plain "qty" only as a last resort.
 const QTY_HEADERS = ["cl. qty", "cl.qty", "cl qty", "cl. qty.", "closing qty", "closing qty.", "closing quantity", "closing stock", "cl. stock", "cl.stock", "qty", "quantity"];
 const UNIT_HEADERS = ["unit", "units", "main unit"];
+const PTR_HEADERS = ["price", "cl. price", "cl.price", "closing price", "cl. rate", "closing rate"];
+const SALE_HEADERS = ["sale", "sales", "sale qty", "sales qty"];
+const AVG_PRICE_HEADERS = ["avg.price", "avg. price", "avg price", "average price", "avg.rate", "avg. rate"];
+const MAX_PAISE = 1_000_000_000;
+
+/** Rupees → paise; null for blank, zero, negative or absurd values. */
+function pricePaise(v: Cell): number | null {
+  const n = toNumber(v);
+  if (n === null || n <= 0) return null;
+  const paise = Math.round(n * 100);
+  return paise > MAX_PAISE ? null : paise;
+}
 
 const norm = (v: Cell): string =>
   typeof v === "string" ? v.replace(/\s+/g, " ").trim().toLowerCase() : typeof v === "number" ? String(v) : "";
@@ -100,6 +119,8 @@ export function parseStockStatus(rows: Cell[][]): BusyStockReport {
   let nameCol = -1;
   let qtyCol = -1;
   let unitCol = -1;
+  let ptrCol = -1;
+  let ptcCol = -1;
   for (let r = 0; r < Math.min(rows.length, 40); r++) {
     const row = rows[r] ?? [];
     const n = findColumn(row, NAME_HEADERS);
@@ -109,6 +130,10 @@ export function parseStockStatus(rows: Cell[][]): BusyStockReport {
       nameCol = n;
       qtyCol = q;
       unitCol = findColumn(row, UNIT_HEADERS);
+      ptrCol = findColumn(row, PTR_HEADERS);
+      // PTC: the first average-price column after the "Sale" column.
+      const saleCol = findColumn(row, SALE_HEADERS);
+      if (saleCol !== -1) ptcCol = row.findIndex((c, i) => i > saleCol && AVG_PRICE_HEADERS.includes(norm(c)));
       break;
     }
   }
@@ -135,13 +160,17 @@ export function parseStockStatus(rows: Cell[][]): BusyStockReport {
     }
     const unitCell = unitCol === -1 ? null : row[unitCol];
     const unit = typeof unitCell === "string" && unitCell.trim() ? unitCell.trim() : null;
+    const ptrPaise = ptrCol === -1 ? null : pricePaise(row[ptrCol]);
+    const ptcPaise = ptcCol === -1 ? null : pricePaise(row[ptcCol]);
     const key = name.toLowerCase();
     const existing = byName.get(key);
     if (existing) {
       existing.closingQty += qty;
+      existing.ptrPaise ??= ptrPaise;
+      existing.ptcPaise ??= ptcPaise;
       merged.add(name);
     } else {
-      byName.set(key, { name, unit, closingQty: qty, row: r + 1 });
+      byName.set(key, { name, unit, closingQty: qty, ptrPaise, ptcPaise, row: r + 1 });
     }
   }
 

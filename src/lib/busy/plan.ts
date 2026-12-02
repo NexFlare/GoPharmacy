@@ -11,7 +11,7 @@ export function nameKey(s: string): string {
     .trim();
 }
 
-export type CatalogProduct = { id: string; brand: string; busyName: string | null; inStock: boolean };
+export type CatalogProduct = { id: string; brand: string; busyName: string | null; inStock: boolean; ptrPaise?: number | null; ptcPaise?: number | null };
 
 /** Choices made on the preview screen: BUSY item name → product id to link it to, or "ignore". */
 export type LinkChoices = Record<string, string>;
@@ -27,6 +27,11 @@ export type PlanRow = {
   after: boolean;
   /** Linked on the preview screen (remembered for next time). */
   newLink: boolean;
+  /** Prices to set from the file (only when updating prices, the file has a price, and it differs). */
+  newPtrPaise: number | null;
+  newPtcPaise: number | null;
+  oldPtrPaise: number | null;
+  oldPtcPaise: number | null;
 };
 
 export type StockPlan = {
@@ -39,6 +44,8 @@ export type StockPlan = {
   missing: { productId: string; brand: string; before: boolean; after: boolean }[];
   /** Number of products whose stock status changes. */
   changes: number;
+  /** Matched products whose PTR or PTC changes. */
+  priceChanges: number;
 };
 
 export function planStockImport(
@@ -47,6 +54,7 @@ export function planStockImport(
   links: LinkChoices = {},
   missingPolicy: MissingPolicy = "keep",
   createNew = false,
+  updatePrices = false,
 ): StockPlan {
   const byBusyName = new Map<string, CatalogProduct>();
   const byBrand = new Map<string, CatalogProduct>();
@@ -62,7 +70,21 @@ export function planStockImport(
 
   const take = (item: BusyStockItem, p: CatalogProduct, newLink: boolean) => {
     used.add(p.id);
-    matched.push({ productId: p.id, brand: p.brand, busyName: item.name, closingQty: item.closingQty, before: p.inStock, after: item.closingQty > 0, newLink });
+    const ptr = updatePrices && item.ptrPaise != null && item.ptrPaise !== (p.ptrPaise ?? null) ? item.ptrPaise : null;
+    const ptc = updatePrices && item.ptcPaise != null && item.ptcPaise !== (p.ptcPaise ?? null) ? item.ptcPaise : null;
+    matched.push({
+      productId: p.id,
+      brand: p.brand,
+      busyName: item.name,
+      closingQty: item.closingQty,
+      before: p.inStock,
+      after: item.closingQty > 0,
+      newLink,
+      newPtrPaise: ptr,
+      newPtcPaise: ptc,
+      oldPtrPaise: p.ptrPaise ?? null,
+      oldPtcPaise: p.ptcPaise ?? null,
+    });
   };
 
   // 1. Automatic: remembered BUSY name, then identical brand name.
@@ -90,5 +112,8 @@ export function planStockImport(
     .map((p) => ({ productId: p.id, brand: p.brand, before: p.inStock, after: missingPolicy === "out" ? false : p.inStock }));
 
   const changes = matched.filter((m) => m.before !== m.after).length + missing.filter((m) => m.before !== m.after).length;
-  return createNew ? { matched, create: unmatched, unmatched: [], ignored, missing, changes } : { matched, create: [], unmatched, ignored, missing, changes };
+  const priceChanges = matched.filter((m) => m.newPtrPaise !== null || m.newPtcPaise !== null).length;
+  return createNew
+    ? { matched, create: unmatched, unmatched: [], ignored, missing, changes, priceChanges }
+    : { matched, create: [], unmatched, ignored, missing, changes, priceChanges };
 }

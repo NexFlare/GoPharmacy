@@ -78,7 +78,7 @@ describe("parseStockStatus", () => {
   it("accepts an 'As on' date and other header spellings", () => {
     const r = parseStockStatus([["Closing Stock As On 07-12-2026"], ["Item Name", "Closing Qty"], ["X", 2]]);
     expect(r.asOf).toBe("2026-12-07");
-    expect(r.items).toEqual([{ name: "X", unit: null, closingQty: 2, row: 3 }]);
+    expect(r.items).toEqual([{ name: "X", unit: null, closingQty: 2, ptrPaise: null, ptcPaise: null, row: 3 }]);
   });
 
   it("rejects files that aren't a stock report", () => {
@@ -182,6 +182,55 @@ describe("planStockImport with createNew", () => {
   it("creates nothing when switched off, and everything when the price list is empty", () => {
     expect(planStockImport(items, products).create).toEqual([]);
     expect(planStockImport(items, [], {}, "keep", true).create).toHaveLength(4);
+  });
+});
+
+describe("parseStockStatus prices (Agarwal Medical Hall layout)", () => {
+  const header = ["Item Details", "Unit", "Op.Qty", "Avg.Price", "Op.Amt.", "Purc.", "Avg.Price", "Amt.In", "Sale", "Avg.Price", "Amt.Out", "Cl. Qty", "Price", "Cl. Amt."];
+  const rows = [
+    ["AGARWAL MEDICAL HALL"],
+    ["Stock Status"],
+    ["From 1-4-2026 to 1-12-2026"],
+    header,
+    ["ACEPTIK", "Units1", 1, 320.835, 320.835, 1, 319, 319, 1, 449.996, 449.996, 1, 319.918, 319.918],
+    ["ALAMIN SN IV", "Units", 0, 0, 0, 15, 409.52, 6142.8, 15, 643.028, 9645.425, 0, 0, 0],
+    ["ALIFER XT TAB", "Units", 5, 5.357, 26.785, 0, 0, 0, 0, 0, 0, 5, 5.357, 26.785],
+    [null, "Totals", 7, null, 0, 16, null, 0, 16, null, 0, 6, null, 0],
+  ];
+
+  it("takes PTR from Price, PTC from the Avg.Price after Sale, stock from Cl. Qty; 0 means unknown", () => {
+    const r = parseStockStatus(rows);
+    expect(r.items).toEqual([
+      { name: "ACEPTIK", unit: "Units1", closingQty: 1, ptrPaise: 31992, ptcPaise: 45000, row: 5 },
+      { name: "ALAMIN SN IV", unit: "Units", closingQty: 0, ptrPaise: null, ptcPaise: 64303, row: 6 },
+      { name: "ALIFER XT TAB", unit: "Units", closingQty: 5, ptrPaise: 536, ptcPaise: null, row: 7 },
+    ]);
+  });
+});
+
+describe("planStockImport with updatePrices", () => {
+  const items = [
+    { name: "A", unit: null, closingQty: 1, ptrPaise: 1000, ptcPaise: 1500, row: 2 },
+    { name: "B", unit: null, closingQty: 1, ptrPaise: null, ptcPaise: 2000, row: 3 },
+    { name: "C", unit: null, closingQty: 1, ptrPaise: 500, ptcPaise: 800, row: 4 },
+    { name: "D", unit: null, closingQty: 1, row: 5 }, // stored before prices were read
+  ];
+  const products = [
+    { id: "a", brand: "A", busyName: null, inStock: true, ptrPaise: null, ptcPaise: null },
+    { id: "b", brand: "B", busyName: null, inStock: true, ptrPaise: 900, ptcPaise: 1800 },
+    { id: "c", brand: "C", busyName: null, inStock: true, ptrPaise: 500, ptcPaise: 800 },
+    { id: "d", brand: "D", busyName: null, inStock: true, ptrPaise: 100, ptcPaise: 200 },
+  ];
+
+  it("sets prices the file has and that differ; keeps prices the file lacks", () => {
+    const plan = planStockImport(items, products, {}, "keep", false, true);
+    const by = Object.fromEntries(plan.matched.map((m) => [m.brand, [m.newPtrPaise, m.newPtcPaise]]));
+    expect(by).toEqual({ A: [1000, 1500], B: [null, 2000], C: [null, null], D: [null, null] });
+    expect(plan.priceChanges).toBe(2);
+  });
+
+  it("changes no prices when switched off", () => {
+    expect(planStockImport(items, products).priceChanges).toBe(0);
   });
 });
 

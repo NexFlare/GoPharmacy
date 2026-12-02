@@ -147,6 +147,8 @@ export async function catalogForImport(pharmacyId: string) {
       pack: schema.products.pack,
       busyName: schema.products.busyName,
       inStock: schema.products.inStock,
+      ptrPaise: schema.products.ptrPaise,
+      ptcPaise: schema.products.ptcPaise,
     })
     .from(schema.products)
     .where(eq(schema.products.pharmacyId, pharmacyId))
