@@ -43,8 +43,8 @@ export function Catalogue({
   stockUpdatedAt,
 }: {
   products: Product[];
-  pricesUpdatedAt: string;
-  stockUpdatedAt: string;
+  pricesUpdatedAt: string | null;
+  stockUpdatedAt: string | null;
 }) {
   const { t, locale } = useT();
   const [query, setQuery] = useState("");
@@ -162,7 +162,12 @@ export function Catalogue({
             {t.productsTitle}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {fmt(t.productsMeta, { prices: formatDate(pricesUpdatedAt, locale), stock: formatDate(stockUpdatedAt, locale) })}
+            {pricesUpdatedAt || stockUpdatedAt
+              ? fmt(t.productsMeta, {
+                  prices: pricesUpdatedAt ? formatDate(pricesUpdatedAt, locale) : t.notYet,
+                  stock: stockUpdatedAt ? formatDate(stockUpdatedAt, locale) : t.notYet,
+                })
+              : t.productsMetaEmpty}
           </p>
         </div>
         <div className="flex items-center gap-2">

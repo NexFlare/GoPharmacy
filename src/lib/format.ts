@@ -7,7 +7,8 @@ export function formatINR(value: number): string {
   return inr.format(value);
 }
 
-export function formatDate(iso: string, locale: Locale = "en"): string {
+export function formatDate(iso: string | null | undefined, locale: Locale = "en"): string {
+  if (!iso) return "—";
   return new Date(iso).toLocaleDateString(intlLocale[locale], {
     day: "numeric",
     month: locale === "hi" ? "long" : "short", // Hindi short months ("नव॰") read poorly
@@ -23,7 +24,8 @@ export function daysSince(iso: string, now = new Date()): number {
 }
 
 /** Fresh if updated within 7 days (the order asks for weekly stock), ageing up to 14, stale after. */
-export function freshness(iso: string): { tone: "ok" | "warn" | "bad"; days: number } {
+export function freshness(iso: string | null): { tone: "ok" | "warn" | "bad"; days: number | null } {
+  if (!iso) return { tone: "bad", days: null };
   const days = daysSince(iso);
   return { tone: days <= 7 ? "ok" : days <= 14 ? "warn" : "bad", days };
 }

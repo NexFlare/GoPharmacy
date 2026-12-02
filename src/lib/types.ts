@@ -47,6 +47,7 @@ export interface Product {
 }
 
 export interface Pharmacy {
+  id: string;
   slug: string;
   name: string;
   hospitalName: string;
@@ -58,6 +59,6 @@ export interface Pharmacy {
   license: License;
   pharmacists: Pharmacist[];
   products: Product[];
-  pricesUpdatedAt: string; // ISO datetime
-  stockUpdatedAt: string; // ISO datetime (weekly snapshot)
+  pricesUpdatedAt: string | null; // ISO datetime; null until first set
+  stockUpdatedAt: string | null; // ISO datetime (weekly snapshot); null until first set
 }

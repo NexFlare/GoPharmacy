@@ -25,6 +25,7 @@ const en = {
   navContact: "License & contact",
   eyebrow: "In-patient pharmacy · {district}",
   pricesUpdatedAgo: "Prices updated {ago}",
+  pricesNotYet: "Prices not yet published",
   agoToday: "today",
   agoYesterday: "yesterday",
   agoDays: "{n} days ago",
@@ -58,6 +59,8 @@ const en = {
 
   productsTitle: "Medicines & products",
   productsMeta: "Prices updated {prices} · Stock as of {stock}",
+  productsMetaEmpty: "Prices and stock not published yet",
+  notYet: "not yet",
   sortLabel: "Sort by",
   sortBest: "Best match",
   sortBrand: "Brand A–Z",
@@ -121,6 +124,7 @@ const hi: Dict = {
   navContact: "लाइसेंस व संपर्क",
   eyebrow: "इन-पेशेंट फार्मेसी · {district}",
   pricesUpdatedAgo: "मूल्य {ago} अपडेट किए गए",
+  pricesNotYet: "मूल्य अभी प्रकाशित नहीं",
   agoToday: "आज",
   agoYesterday: "कल",
   agoDays: "{n} दिन पहले",
@@ -154,6 +158,8 @@ const hi: Dict = {
 
   productsTitle: "दवाएँ और उत्पाद",
   productsMeta: "मूल्य अपडेट: {prices} · स्टॉक: {stock} तक",
+  productsMetaEmpty: "मूल्य और स्टॉक अभी प्रकाशित नहीं",
+  notYet: "अभी नहीं",
   sortLabel: "क्रम",
   sortBest: "सबसे उपयुक्त",
   sortBrand: "ब्रांड A–Z",
