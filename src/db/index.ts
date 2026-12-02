@@ -101,4 +101,11 @@ export async function getDb(): Promise<DB> {
   return globalForDb.__gpDb;
 }
 
+/** Drop the current postgres client so the next getDb() opens new connections (used to retry after a pooler error). */
+export async function resetDb(): Promise<void> {
+  const current = globalForDb.__gpPg;
+  globalForDb.__gpPg = undefined;
+  await current?.handle.then((h) => h.end()).catch(() => {});
+}
+
 export { schema };
