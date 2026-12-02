@@ -1,9 +1,10 @@
-# Calls the live site's health check, which runs a query on the database.
+# Calls the live site's health check, which runs a query on the database, every 3 minutes.
 # - Keeps the Supabase Free project active (Free projects are paused after a week without activity).
 # - Doubles as an uptime check: if the site or database is down the run fails and GitHub emails you.
+# GitHub can't schedule more often than every 5 minutes, so a run starts every 15 minutes and pings 5 times,
+# 3 minutes apart. GitHub may start scheduled runs a few minutes late, and turns schedules off after 60 days
+# without commits; re-enable it from the Actions tab if that happens.
 # Change the address with a repository variable named HEALTH_URL (Settings > Secrets and variables > Actions > Variables).
-# GitHub may start scheduled runs a few minutes late, and turns schedules off after 60 days without commits;
-# re-enable it from the Actions tab if that happens.
 name: Keep alive
 
 on:
@@ -16,13 +17,27 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 17
     steps:
-      - name: Check site and database
+      - name: Check site and database every 3 minutes
         env:
           HEALTH_URL: ${{ vars.HEALTH_URL || 'https://gopharmacy-19om93.amplify.app/api/health' }}
+          PINGS: "5"
+          INTERVAL_SECONDS: "180"
         run: |
-          # Retries timeouts and 5xx answers, so a single slow start doesn't raise an alarm.
-          body=$(curl --silent --show-error --fail --retry 3 --retry-delay 20 --retry-all-errors --max-time 25 "$HEALTH_URL")
-          echo "$body"
-          echo "$body" | grep -q '"ok":true'
+          failed=0
+          for i in $(seq 1 "$PINGS"); do
+            start=$(date +%s)
+            # Retries timeouts and 5xx answers, so a single slow start doesn't raise an alarm.
+            if body=$(curl --silent --show-error --fail --retry 2 --retry-delay 15 --retry-all-errors --max-time 25 "$HEALTH_URL") \
+               && echo "$body" | grep -q '"ok":true'; then
+              echo "$(date -u +%H:%M:%S) ping $i ok: $body"
+            else
+              echo "::error::$(date -u +%H:%M:%S) ping $i failed: ${body:-no response}"
+              failed=1
+            fi
+            if [ "$i" -lt "$PINGS" ]; then
+              sleep $(( INTERVAL_SECONDS - ($(date +%s) - start) > 0 ? INTERVAL_SECONDS - ($(date +%s) - start) : 0 ))
+            fi
+          done
+          exit $failed
