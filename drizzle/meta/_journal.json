@@ -29,6 +29,13 @@
       "when": 1796166631802,
       "tag": "0003_revoke_api_on_rls_auto_enable",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796193459658,
+      "tag": "0004_price_list_import",
+      "breakpoints": true
     }
   ]
 }

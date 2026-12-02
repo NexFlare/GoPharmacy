@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UploadStockForm } from "@/components/admin/UploadStockForm";
-import { Card, PageHeader } from "@/components/admin/ui";
+import { ButtonLink, Card, PageHeader } from "@/components/admin/ui";
 import { loadAdminContext } from "@/lib/admin/context";
 import { listStockImports } from "@/lib/admin/queries";
 import { formatDate } from "@/lib/format";
@@ -19,6 +19,16 @@ export default async function ImportPage() {
         description="Upload BUSY's Stock Status report each week. Items with closing stock above zero are shown as in stock."
         back={{ href: "/admin/products", label: "Products" }}
       />
+
+      <Card className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-bold">Adding products or changing prices?</h2>
+          <p className="mt-1 text-sm text-muted">Upload your item list with prices from BUSY. It adds new products and updates PTR, PTC and details.</p>
+        </div>
+        <ButtonLink href="/admin/import/prices" variant="secondary">
+          Upload price list
+        </ButtonLink>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <Card>
@@ -53,7 +63,10 @@ export default async function ImportPage() {
               <li key={r.id}>
                 <Link href={`/admin/import/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:text-brand">
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold">{r.fileName}</span>
+                    <span className="block truncate font-semibold">
+                      {r.kind === "prices" ? "Price list · " : "Stock · "}
+                      {r.fileName}
+                    </span>
                     <span className="block text-xs text-muted">
                       {r.asOf ? `Stock as on ${formatDate(r.asOf)} · ` : ""}uploaded {formatDate(r.createdAt.toISOString())}
                     </span>

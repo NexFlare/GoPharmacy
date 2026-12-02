@@ -58,6 +58,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         description="Prices and stock shown on your public page. Tap a stock badge to switch it."
         actions={
           <>
+            <ButtonLink href="/admin/import/prices" variant="secondary">
+              Price list from BUSY
+            </ButtonLink>
             <ButtonLink href="/admin/import" variant="secondary">
               Update stock from BUSY
             </ButtonLink>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ImportPreview } from "@/components/admin/ImportPreview";
+import { PricePreview } from "@/components/admin/PricePreview";
 import { ButtonLink, Card, PageHeader } from "@/components/admin/ui";
-import { applyStockImport } from "@/lib/admin/import-actions";
+import { applyPriceList, applyStockImport } from "@/lib/admin/import-actions";
 import { loadAdminContext } from "@/lib/admin/context";
-import { catalogForImport, getStockImport } from "@/lib/admin/queries";
+import { catalogForImport, catalogForPriceImport, getStockImport } from "@/lib/admin/queries";
+import { planPriceImport, type PriceListRow } from "@/lib/busy/price-list";
 import type { BusyStockItem } from "@/lib/busy/stock-status";
 import { formatDate } from "@/lib/format";
 
@@ -16,6 +17,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
   const { pharmacy } = await loadAdminContext();
   const imp = await getStockImport(pharmacy.id, id);
   if (!imp) notFound();
+
+  if (imp.kind === "prices") return <PriceListImport imp={imp} pharmacy={pharmacy} />;
 
   const items = imp.items as BusyStockItem[];
   const skipped = imp.skipped as { row: number; name: string; reason: string }[];
@@ -68,14 +71,70 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       {products.length === 0 ? (
         <Card>
           <p className="font-semibold">Your price list is empty.</p>
-          <p className="mt-1 text-sm text-muted">Stock can only be updated for products on your price list. Add products first, then upload again.</p>
-          <Link href="/admin/products/new" className="mt-3 inline-block font-semibold text-brand underline underline-offset-2">
-            Add a product
-          </Link>
+          <p className="mt-1 text-sm text-muted">
+            Stock is updated for products on your price list, and this report has no manufacturer, generic name or prices to create them from. Upload your item
+            list with prices from BUSY first, then upload this Stock Status report again.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ButtonLink href="/admin/import/prices">Upload price list from BUSY</ButtonLink>
+            <ButtonLink href="/admin/products/new" variant="secondary">
+              Add a product by hand
+            </ButtonLink>
+          </div>
         </Card>
       ) : (
         <ImportPreview items={items} products={products} action={applyStockImport.bind(null, imp.id)} />
       )}
+    </>
+  );
+}
+
+type ImportRow = NonNullable<Awaited<ReturnType<typeof getStockImport>>>;
+
+async function PriceListImport({ imp, pharmacy }: { imp: ImportRow; pharmacy: { id: string; slug: string } }) {
+  const items = imp.items as PriceListRow[];
+  const problems = imp.skipped as { row: number; name: string; reason: string }[];
+  const columns = ((imp.meta as { columns?: Record<string, string> } | null)?.columns ?? {}) as Record<string, string>;
+  const description = (
+    <>
+      {imp.fileName} · {items.length + problems.length} rows
+    </>
+  );
+
+  if (imp.appliedAt) {
+    return (
+      <>
+        <PageHeader title="Price list updated" description={description} back={{ href: "/admin/import/prices", label: "Price list from BUSY" }} />
+        <Card>
+          <p role="status" className="flex items-start gap-2 font-semibold text-ok">
+            <svg aria-hidden viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {imp.summary}
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            Applied {imp.appliedAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}. New products are out of stock
+            until you upload this week&apos;s Stock Status report.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ButtonLink href="/admin/import">Upload Stock Status</ButtonLink>
+            <ButtonLink href="/admin/products" variant="secondary">
+              View products
+            </ButtonLink>
+            <ButtonLink href={`/p/${pharmacy.slug}`} variant="secondary">
+              Open public page
+            </ButtonLink>
+          </div>
+        </Card>
+      </>
+    );
+  }
+
+  const plan = planPriceImport(items, await catalogForPriceImport(pharmacy.id));
+  return (
+    <>
+      <PageHeader title="Check the price list" description={description} back={{ href: "/admin/import/prices", label: "Upload a different file" }} />
+      <PricePreview plan={plan} problems={problems} columns={columns} action={applyPriceList.bind(null, imp.id)} />
     </>
   );
 }

@@ -109,6 +109,7 @@ export async function listStockImports(pharmacyId: string, limit = 5) {
   return db
     .select({
       id: schema.stockImports.id,
+      kind: schema.stockImports.kind,
       fileName: schema.stockImports.fileName,
       asOf: schema.stockImports.asOf,
       appliedAt: schema.stockImports.appliedAt,
@@ -144,4 +145,21 @@ export async function catalogForImport(pharmacyId: string) {
     .from(schema.products)
     .where(eq(schema.products.pharmacyId, pharmacyId))
     .orderBy(asc(schema.products.brand));
+}
+
+export async function catalogForPriceImport(pharmacyId: string) {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.products.id,
+      brand: schema.products.brand,
+      busyName: schema.products.busyName,
+      generic: schema.products.generic,
+      manufacturer: schema.products.manufacturer,
+      pack: schema.products.pack,
+      ptrPaise: schema.products.ptrPaise,
+      ptcPaise: schema.products.ptcPaise,
+    })
+    .from(schema.products)
+    .where(eq(schema.products.pharmacyId, pharmacyId));
 }

@@ -77,11 +77,13 @@ export const products = pgTable(
   (t) => [index("products_pharmacy_idx").on(t.pharmacyId)],
 );
 
-/** An uploaded BUSY Stock Status report: kept for the preview, then marked applied. */
+/** An uploaded BUSY file (Stock Status report, or item list with prices): kept for the preview, then marked applied. */
 export const stockImports = pgTable(
   "stock_imports",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** "stock": Stock Status report (items: BusyStockItem[]). "prices": item list with prices (items: PriceListRow[]). */
+    kind: text("kind", { enum: ["stock", "prices"] }).notNull().default("stock"),
     pharmacyId: uuid("pharmacy_id")
       .notNull()
       .references(() => pharmacies.id, { onDelete: "cascade" }),
@@ -92,6 +94,8 @@ export const stockImports = pgTable(
     /** Parsed rows: { name, unit, closingQty, row }[] */
     items: jsonb("items").notNull(),
     skipped: jsonb("skipped").notNull(),
+    /** Price lists: which file column each field was read from, e.g. { ptc: "MRP" }. */
+    meta: jsonb("meta"),
     appliedAt: timestamp("applied_at", { withTimezone: true }),
     summary: text("summary"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
